@@ -50,6 +50,12 @@ export const ESQUEMA = {
   required: ["interpretacion", "recomendaciones", "tarjeta"],
 };
 
+// Reglas de ética que van en TODOS los prompts (recomendar, quiz y pregunta anónima)
+export const REGLAS_ETICAS = `Reglas de ética (obligatorias):
+- No asumas gustos por género, edad ni tipo de relación: básate solo en lo que el usuario escribió o respondió.
+- Si no sabes el género de la persona, usa lenguaje neutro (ej: "esta persona", "le gusta").
+- No pidas ni deduzcas datos sensibles (salud, religión, política, orientación sexual, situación económica).`;
+
 // Arma el prompt. Es el mismo texto de askAI() del prototipo, ahora en el servidor.
 export function armarPrompt(p) {
   const lista = CATALOGO.map((c) => `${c.id}|${c.n}|${c.p}|${c.g.join(",")}`).join("\n");
@@ -80,6 +86,8 @@ Tareas:
    En "por_que" explica en máximo 30 palabras qué dato concreto del perfil te llevó a elegirlo (ej: "Dijiste que dibuja en el metro: el formato A5 cabe en la mochila").
 3. Si el producto de la wishlist (o el de la foto) cuesta más que el presupuesto o no está, marca alternativa_wishlist=true en los productos similares más baratos.
 4. Escribe una tarjeta de regalo corta (máx 35 palabras), cálida, sin revelar quién la firma.
+
+${REGLAS_ETICAS}
 Responde SOLO con el JSON pedido.`;
 }
 
@@ -115,7 +123,10 @@ El usuario tiene que regalarle a esta persona, pero sabe poco de sus gustos:
 Escribe 3 preguntas distintas, cortas (máx 25 palabras) y en español de Chile, que el usuario pueda
 hacerle a esa persona en una conversación normal para descubrir qué regalo le gustaría.
 Reglas: que suenen casuales y neutrales, que NO mencionen regalos, el amigo secreto, la Navidad ni el presupuesto,
-y que no delaten a quien pregunta. Responde SOLO con el JSON pedido.`;
+y que no delaten a quien pregunta.
+
+${REGLAS_ETICAS}
+Responde SOLO con el JSON pedido.`;
 }
 
 // 1 llamada por clic. Temperatura más alta (0.8) para que las 3 preguntas sean variadas.

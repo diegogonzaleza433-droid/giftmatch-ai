@@ -24,6 +24,8 @@ h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:ba
 .top{background:var(--berry);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(18px,3vw,30px)}
 .top h1{font-size:clamp(30px,5vw,46px)}
 .top p{margin:8px 0 0;max-width:62ch;color:#fbdbe5}
+.aviso{list-style:none;margin:14px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.12);max-width:80ch;font-size:14px;color:#fff;display:grid;gap:4px}
+.aviso b{color:var(--gold)}
 .tag{display:inline-block;background:var(--gold);color:#2b1a00;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:12px}
 .wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
@@ -138,6 +140,12 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
   <span class="tag">Prueba de concepto</span>
   <h1>GiftMatch AI</h1>
   <p>Describe a tu amigo secreto, fija el presupuesto y la IA elige regalos del catálogo, arma la mejor combinación y escribe la tarjeta.</p>
+  <!-- Aviso de ética y transparencia: siempre visible -->
+  <ul class="aviso" aria-label="Transparencia">
+    <li><b>Catálogo ficticio:</b> productos, tiendas y precios son inventados para la demo.</li>
+    <li><b>Privacidad:</b> el servidor no guarda perfiles ni fotos; solo los envía a Gemini para responder. Tu feedback y las métricas quedan en este navegador.</li>
+    <li><b>Sin estereotipos:</b> la IA tiene instrucción de no suponer gustos por género ni edad.</li>
+  </ul>
 </header>
 
 <main class="wrap">
@@ -192,7 +200,7 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
     <div class="mode" id="mode"></div>
     <div id="out"><div class="empty">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
     <div class="metricas" id="metricas"></div>
-    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). Tu retroalimentación se guarda en este navegador y se envía a la IA en la próxima búsqueda.</p>
+    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). El servidor no guarda datos personales: tu retroalimentación y las métricas se guardan solo en este navegador, y el feedback se envía a la IA en la próxima búsqueda. Las recomendaciones son sugerencias: revisa siempre que calcen con la persona.</p>
   </section>
 </main>
 
