@@ -8,6 +8,7 @@ import { PRESETS, keyOf } from "./perfiles-demo.js";
 const $ = (id) => document.getElementById(id);
 const clp = (n) => "$" + n.toLocaleString("es-CL");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const primeraMin = (s) => s.charAt(0).toLowerCase() + s.slice(1); // "Formato A5" → "formato A5"
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/formula ?1/g, "f1");
 
 // Íconos SVG simples según la categoría del producto
@@ -98,7 +99,8 @@ function offline(p) {
   const words = norm([...p.tags, p.desc, p.wish].join(" ")).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
   const recs = CAT.map((c) => {
     const hits = c.g.filter((g) => words.some((w) => w === g || (w.length > 3 && g.startsWith(w))));
-    return { id: c.id, puntaje: Math.min(95, hits.length * 30), razon: hits.length ? "Coincide con: " + hits.join(", ") : "", alternativa_wishlist: false };
+    // "etiquetas" guarda qué palabras cruzó: lo usa el comparador para explicar la diferencia
+    return { id: c.id, puntaje: Math.min(95, hits.length * 30), razon: hits.length ? "Coincide con: " + hits.join(", ") : "", alternativa_wishlist: false, etiquetas: hits };
   }).filter((r) => r.puntaje > 0).sort((a, b) => b.puntaje - a.puntaje).slice(0, 8);
   return { interpretacion: { resumen: "Sin IA: solo se buscaron palabras exactas en las etiquetas del catálogo. No entiende contexto ni fotos.", intereses: p.tags, evitar: [] }, recomendaciones: recs, tarjeta: "¡Feliz amigo secreto! Espero que te guste este regalo." };
 }
@@ -203,8 +205,54 @@ function render(p, r, dentro, fuera, combo, via, motivo) {
   if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
   if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto")).join("")}</details>`;
   if (r.tarjeta) h += `<div class="card"><h3>Tarjeta generada</h3>${esc(r.tarjeta)}</div>`;
+  h += comparador(p, r, via);
   h += `<details><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
   $("out").innerHTML = h;
+}
+
+// ---------- Comparador "Con IA vs Sin IA" (0 llamadas extra a Gemini) ----------
+// Con el MISMO perfil, corre el plan B por palabras clave y lo pone al lado de la respuesta de la IA.
+// La frase de diferencia la arma este código (no la IA), comparando ambas listas.
+function comparador(p, r, via) {
+  if (via === "plan B") {
+    return `<section class="comparador"><h3>Con IA vs Sin IA</h3><p class="hint">Este resultado ya es el plan B, así que no hay nada que comparar. Elige un perfil de demostración (o conecta la IA) para ver la diferencia.</p></section>`;
+  }
+  const dentro = (recs) => recs.filter((x) => byId[x.id] && byId[x.id].p <= p.ppto).sort((a, b) => b.puntaje - a.puntaje).slice(0, 5);
+  const conIA = dentro(r.recomendaciones || []);
+  const sinIA = dentro(offline(p).recomendaciones);
+
+  const idsIA = new Set(conIA.map((x) => x.id)), idsB = new Set(sinIA.map((x) => x.id));
+  const soloIA = conIA.filter((x) => !idsB.has(x.id));   // regalos que solo encontró la IA
+  const soloB = sinIA.filter((x) => !idsIA.has(x.id));    // regalos que solo sugirió el plan B
+
+  // Intereses que la IA dedujo y que NO estaban escritos en el formulario
+  // (comparamos el inicio de cada palabra para que "dibuja" y "dibujo" cuenten como lo mismo)
+  const palabrasDe = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const escritas = palabrasDe([...p.tags, p.desc, p.wish].join(" "));
+  const inferidos = ((r.interpretacion || {}).intereses || []).filter((i) =>
+    !palabrasDe(i).some((w) => escritas.some((e) => e.startsWith(w.slice(0, 5)))));
+
+  // Armamos la frase pedazo a pedazo
+  let frase = "La IA entendió el contexto";
+  frase += inferidos.length ? ` (dedujo cosas que no escribiste: ${inferidos.slice(0, 3).join(", ")})` : "";
+  frase += soloIA.length
+    ? ` y encontró ${soloIA.length === 1 ? "un regalo" : soloIA.length + " regalos"} que el plan B no vio: «${byId[soloIA[0].id].n}» (${primeraMin(soloIA[0].razon || "calza con el perfil")}).`
+    : `; esta vez ambos coinciden en los regalos, pero la IA los ordena por afinidad y explica cada uno.`;
+  const palabras = [...new Set(sinIA.flatMap((x) => x.etiquetas || []))];
+  frase += soloB.length
+    ? ` El plan B sugirió «${byId[soloB[0].id].n}» solo porque tiene la palabra «${(soloB[0].etiquetas || [])[0]}».`
+    : palabras.length ? ` El plan B solo cruzó palabras exactas: ${palabras.join(", ")}.` : " El plan B no encontró ninguna palabra que coincida.";
+
+  const lista = (recs, conRazon) => recs.length
+    ? `<ol>${recs.map((x) => `<li><b>${esc(byId[x.id].n)}</b> <span class="hint">${clp(byId[x.id].p)}</span>${conRazon ? `<br><span class="hint">${esc(x.razon || "")}</span>` : ""}</li>`).join("")}</ol>`
+    : `<p class="hint">Sin resultados dentro del presupuesto.</p>`;
+
+  return `<section class="comparador"><h3>Con IA vs Sin IA (mismo perfil)</h3>
+    <div class="cols">
+      <div class="col ia"><h4>Con IA (${via === "IA" ? "Gemini en vivo" : "respuesta guardada"})</h4>${lista(conIA, true)}</div>
+      <div class="col sin"><h4>Sin IA (palabras clave)</h4>${lista(sinIA, true)}</div>
+    </div>
+    <p class="diferencia"><b>La diferencia:</b> ${esc(frase)}</p></section>`;
 }
 
 // Feedback "Me sirve / No me sirve": se guarda en el navegador y viaja a la IA en la próxima búsqueda

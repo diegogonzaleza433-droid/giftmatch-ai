@@ -87,6 +87,16 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 .modo-badge.vivo{border-left-color:var(--ok)}.modo-badge.vivo .dot{background:var(--ok)}
 .modo-badge.guardada{border-left-color:var(--gold)}.modo-badge.guardada .dot{background:var(--gold)}
 .modo-badge .motivo{flex-basis:100%;color:var(--mute);font-size:13px}
+/* Comparador Con IA vs Sin IA: dos columnas que se apilan en el celular */
+.comparador{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.comparador h3{font-size:17px;margin-bottom:10px}
+.comparador .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.comparador .cols{grid-template-columns:minmax(0,1fr)}}
+.comparador .col{border-radius:10px;padding:12px 14px;background:var(--blush);border-top:5px solid var(--ok)}
+.comparador .col.sin{border-top-color:var(--mute)}
+.comparador h4{font:600 15px Sora,Inter,sans-serif;margin:0 0 6px}
+.comparador ol{margin:0;padding-left:20px;font-size:14px}.comparador li{margin:4px 0}
+.comparador .diferencia{margin:12px 0 0;font-size:15px;border-left:4px solid var(--gold);padding-left:10px}
 </style>
 </head>
 <body>
