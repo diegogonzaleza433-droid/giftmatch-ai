@@ -16,6 +16,24 @@ export function recortar(texto, max) {
 export class RespuestaInvalida extends Error {}
 
 /**
+ * Valida la respuesta de la pregunta anónima: { preguntas: [3 textos] } → array de 3 textos cortos
+ */
+export function validarPreguntas(texto) {
+  let r;
+  try {
+    r = JSON.parse(texto);
+  } catch {
+    throw new RespuestaInvalida("Gemini no devolvió JSON válido");
+  }
+  const preguntas = (Array.isArray(r?.preguntas) ? r.preguntas : [])
+    .filter((s) => typeof s === "string" && s.trim())
+    .map((s) => recortar(s, 25))
+    .slice(0, 3);
+  if (preguntas.length === 0) throw new RespuestaInvalida("No vinieron preguntas");
+  return preguntas;
+}
+
+/**
  * Recibe el texto crudo de Gemini y el presupuesto, y devuelve un objeto limpio:
  * { interpretacion, recomendaciones: [{id, puntaje, razon, alternativa_wishlist, precio, dentro_presupuesto}], tarjeta }
  */

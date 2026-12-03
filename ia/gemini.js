@@ -96,6 +96,33 @@ export async function pedirAGemini(perfil) {
   return llamarGemini(partes, ESQUEMA, 0.4); // 0.4 = bajo: respuestas más estables entre pruebas
 }
 
+// ---------- Pregunta anónima ----------
+// Esquema chico: solo 3 preguntas. Así la llamada gasta pocos tokens.
+export const ESQUEMA_PREGUNTA = {
+  type: "object",
+  properties: {
+    preguntas: { type: "array", minItems: 3, maxItems: 3, items: { type: "string", description: "Pregunta de máximo 25 palabras" } },
+  },
+  required: ["preguntas"],
+};
+
+export function armarPromptPregunta(p) {
+  return `Eres GiftMatch AI, una app chilena de amigo secreto.
+El usuario tiene que regalarle a esta persona, pero sabe poco de sus gustos:
+- Relación: ${p.nombre || "no indicada"}
+- Lo que sabe: ${[p.tags.join(", "), p.desc].filter(Boolean).join(". ") || "casi nada"}
+
+Escribe 3 preguntas distintas, cortas (máx 25 palabras) y en español de Chile, que el usuario pueda
+hacerle a esa persona en una conversación normal para descubrir qué regalo le gustaría.
+Reglas: que suenen casuales y neutrales, que NO mencionen regalos, el amigo secreto, la Navidad ni el presupuesto,
+y que no delaten a quien pregunta. Responde SOLO con el JSON pedido.`;
+}
+
+// 1 llamada por clic. Temperatura más alta (0.8) para que las 3 preguntas sean variadas.
+export async function pedirPregunta(perfil) {
+  return llamarGemini([{ text: armarPromptPregunta(perfil) }], ESQUEMA_PREGUNTA, 0.8);
+}
+
 /**
  * Llamada genérica a Gemini (la usan todos los endpoints).
  * Devuelve { texto, uso } donde uso = tokens que informó Google (para el panel de métricas).

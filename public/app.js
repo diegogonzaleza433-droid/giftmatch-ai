@@ -311,6 +311,43 @@ function render(p, r, dentro, fuera, combo, via, motivo) {
   $("out").innerHTML = h;
 }
 
+// ---------- Pregunta anónima (1 llamada a Gemini por clic) ----------
+// Plan B sin IA: 3 preguntas fijas que sirven para cualquier persona
+const PREGUNTAS_FIJAS = [
+  "¿Qué es lo último que te compraste porque sí y te encantó?",
+  "Si tuvieras un día libre sin nada que hacer, ¿cómo lo pasarías?",
+  "¿Qué serie, juego o hobby te tiene enganchado últimamente?",
+];
+
+$("anonBtn").onclick = async () => {
+  const btn = $("anonBtn"); btn.disabled = true; btn.textContent = "Pensando…"; // desactivado = no hay doble clic ni reintentos
+  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), ppto: +$("ppto").value };
+  let preguntas = PREGUNTAS_FIJAS, via = "plan B", motivo = iaOn ? "" : motivoSinIA;
+  if (iaOn) {
+    try {
+      const resp = await fetch("/api/pregunta-anonima", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p), signal: AbortSignal.timeout(25000),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) { const er = new Error(data.mensaje); er.code = data.error; throw er; }
+      preguntas = data.preguntas; via = "IA";
+      met.ultima = { via, uso: data.uso, costo: data.costo }; saveMet(); drawMetricas(); // cuenta en tokens/costo
+    } catch (er) { motivo = motivoDe(er); }
+  }
+  const m = MODOS[via];
+  $("anonOut").innerHTML = `<div class="modo-badge ${m.clase}"><span class="dot"></span><b>${m.titulo}</b>
+    <span>${via === "IA" ? "Gemini redactó estas preguntas para este perfil." : "Preguntas genéricas fijas (sin IA)."}</span>
+    ${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>
+    <ol>${preguntas.map((q) => `<li>${esc(q)} <button type="button" data-copiar="${esc(q)}">Copiar</button></li>`).join("")}</ol>`;
+  btn.disabled = false; btn.textContent = "Generar otras preguntas";
+};
+$("anonOut").onclick = async (e) => {
+  const b = e.target.closest("[data-copiar]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = "¡Copiada!"; }
+  catch { b.textContent = "Selecciónala y cópiala a mano"; }
+};
+
 // ---------- Comparador "Con IA vs Sin IA" (0 llamadas extra a Gemini) ----------
 // Con el MISMO perfil, corre el plan B por palabras clave y lo pone al lado de la respuesta de la IA.
 // La frase de diferencia la arma este código (no la IA), comparando ambas listas.

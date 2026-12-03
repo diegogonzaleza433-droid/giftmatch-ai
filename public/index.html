@@ -105,6 +105,13 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 @media(max-width:500px){.q-ops{grid-template-columns:minmax(0,1fr)}}
 .q-ops button{font:500 15px Inter,sans-serif;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--blush);color:var(--ink);cursor:pointer;text-align:left}
 .q-ops button:hover{border-color:var(--berry)}
+/* Pregunta anónima */
+.anon{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.anon h3{font-size:17px;margin-bottom:4px}.anon .hint{font-size:14px;margin:0 0 10px}
+.anon ol{margin:12px 0 0;padding-left:22px}
+.anon li{margin:8px 0;font-size:15px}
+.anon li button{margin-left:6px;font:500 13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.anon .modo-badge{margin:12px 0 0}
 /* Comparador Con IA vs Sin IA: dos columnas que se apilan en el celular */
 .comparador{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .comparador h3{font-size:17px;margin-bottom:10px}
@@ -164,6 +171,13 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 
     <button class="btn main" id="go" type="submit">Recomendar regalos</button>
     <div class="err" id="err" role="alert"></div>
+
+    <div class="anon">
+      <h3>¿Aún no sabes qué le gusta?</h3>
+      <p class="hint">La IA te sugiere 3 preguntas casuales para hacerle sin delatar que eres su amigo secreto.</p>
+      <button type="button" class="btn" id="anonBtn">Generar pregunta anónima</button>
+      <div id="anonOut" aria-live="polite"></div>
+    </div>
   </form>
 
   <section class="panel" aria-live="polite">
