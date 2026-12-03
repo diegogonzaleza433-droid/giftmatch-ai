@@ -4,6 +4,7 @@
 // y el servidor llama a Gemini. La API key nunca pasa por aquí.
 import { CATALOGO as CAT, porId as byId } from "./catalogo.js";
 import { PRESETS, keyOf } from "./perfiles-demo.js";
+import { PREGUNTAS } from "./quiz.js";
 
 const $ = (id) => document.getElementById(id);
 const clp = (n) => "$" + n.toLocaleString("es-CL");
@@ -47,12 +48,50 @@ $("presets").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const p = PRESETS[+b.dataset.i];
   $("nombre").value = p.nombre; tags = [...p.tags]; drawChips(); $("desc").value = p.desc; $("wish").value = p.wish; $("ppto").value = p.ppto; showP();
+  quiz = null; drawQuizInfo(); verLinkQuiz(); // un perfil demo reemplaza al quiz
   [...$("presets").children].forEach((x) => x.classList.toggle("sel", x === b));
   $("f").requestSubmit();
 };
 $("foto").onchange = (e) => {
   img = e.target.files[0] || null; const t = $("thumb");
   if (img) { t.src = URL.createObjectURL(img); t.style.display = "block"; } else t.style.display = "none";
+};
+
+// ---------- Quiz de perfil (0 llamadas extra: las respuestas viajan en la misma consulta) ----------
+let quiz = null;            // respuestas finales: [{ pregunta, respuesta, etiquetas }]
+let qPaso = 0, qResp = [];  // avance mientras se responde
+
+// El enlace al quiz solo aparece si NO hay lista de deseos
+const verLinkQuiz = () => { $("quizLink").hidden = Boolean($("wish").value.trim()); };
+$("wish").oninput = verLinkQuiz; verLinkQuiz();
+
+const drawQuizInfo = () => {
+  $("quizInfo").hidden = !quiz;
+  if (quiz) $("quizInfo").innerHTML = `<span>Usando tus ${quiz.length} respuestas del quiz</span><button type="button" class="btn" id="quitarQuiz">Quitar</button>`;
+};
+$("quizInfo").onclick = (e) => { if (e.target.id === "quitarQuiz") { quiz = null; drawQuizInfo(); } };
+
+function drawQuiz() {
+  const q = PREGUNTAS[qPaso];
+  $("quiz").innerHTML = `<div class="q-top"><b>Pregunta ${qPaso + 1} de ${PREGUNTAS.length}</b><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+    <div class="barra"><span style="width:${(qPaso / PREGUNTAS.length) * 100}%"></span></div>
+    <h3>${esc(q.q)}</h3>
+    <div class="q-ops">${q.ops.map((o, i) => `<button type="button" data-op="${i}">${esc(o.t)}</button>`).join("")}</div>`;
+  $("quiz").querySelector("[data-op]").focus();
+}
+$("quizLink").onclick = () => { qPaso = 0; qResp = []; $("quiz").hidden = false; drawQuiz(); };
+$("quiz").onclick = (e) => {
+  if (e.target.closest("[data-cerrar]")) { $("quiz").hidden = true; return; }
+  const b = e.target.closest("[data-op]"); if (!b) return;
+  const q = PREGUNTAS[qPaso], o = q.ops[+b.dataset.op];
+  qResp.push({ pregunta: q.q, respuesta: o.t, etiquetas: o.g });
+  qPaso++;
+  if (qPaso < PREGUNTAS.length) return drawQuiz();
+  // Terminó: el quiz reemplaza gustos y descripción, y se pide la recomendación al tiro
+  quiz = qResp; $("quiz").hidden = true;
+  tags = []; drawChips(); $("desc").value = "";
+  [...$("presets").children].forEach((x) => x.classList.remove("sel"));
+  drawQuizInfo(); $("f").requestSubmit();
 };
 
 // Cinta de 5 pasos
@@ -96,7 +135,8 @@ fetch("/api/estado")
 
 // ---------- Plan B sin IA: coincidencia simple de palabras clave (programación tradicional) ----------
 function offline(p) {
-  const words = norm([...p.tags, p.desc, p.wish].join(" ")).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const delQuiz = (p.quiz || []).flatMap((x) => x.etiquetas); // sin IA, el quiz solo aporta sus etiquetas fijas
+  const words = norm([...p.tags, ...delQuiz, p.desc, p.wish].join(" ")).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
   const recs = CAT.map((c) => {
     const hits = c.g.filter((g) => words.some((w) => w === g || (w.length > 3 && g.startsWith(w))));
     // "etiquetas" guarda qué palabras cruzó: lo usa el comparador para explicar la diferencia
@@ -126,7 +166,10 @@ async function askAI(p) {
   const resp = await fetch("/api/recomendar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nombre: p.nombre, tags: p.tags, desc: p.desc, wish: p.wish, ppto: p.ppto, feedback: { buenos, malos }, imagen }),
+    body: JSON.stringify({
+      nombre: p.nombre, tags: p.tags, desc: p.desc, wish: p.wish, ppto: p.ppto, feedback: { buenos, malos }, imagen,
+      quiz: (p.quiz || []).map(({ pregunta, respuesta }) => ({ pregunta, respuesta })), // a Gemini van las frases, no las etiquetas
+    }),
     signal: AbortSignal.timeout(25000), // si el servidor no contesta en 25 s, usamos el respaldo
   });
   const data = await resp.json().catch(() => ({}));
@@ -190,7 +233,7 @@ function combinar(recs, ppto) {
 // ---------- Flujo principal: input → IA → filtro → output ----------
 $("f").onsubmit = async (e) => {
   e.preventDefault(); $("err").textContent = ""; const go = $("go"); go.disabled = true; go.textContent = "Pensando…";
-  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img };
+  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img, quiz };
   let r, via = "IA", motivo = iaOn ? "" : motivoSinIA; // motivo = por qué NO se usó la IA en vivo
   let datosIA = null; // tokens y costo de la consulta en vivo (si la hubo)
   try {
@@ -219,6 +262,10 @@ $("f").onsubmit = async (e) => {
     const combo = combinar(dentro, p.ppto);
     setStep(4); await wait(300);
     render(p, r, dentro, fuera, combo, via, motivo); setStep(5);
+    // Quiz + IA: los intereses que dedujo Gemini pasan a ser los gustos del formulario (se pueden editar)
+    if (p.quiz && via !== "plan B" && r.interpretacion?.intereses?.length && !tags.length) {
+      tags = r.interpretacion.intereses.slice(0, 6); drawChips();
+    }
     // Métricas: contamos la búsqueda según el modo y guardamos tokens/costo de la última
     met.busquedas[via]++;
     met.ultima = { via, uso: datosIA && datosIA.uso, costo: datosIA && datosIA.costo };
@@ -253,7 +300,8 @@ function render(p, r, dentro, fuera, combo, via, motivo) {
   // Etiqueta de modo: siempre visible arriba de los resultados
   const m = MODOS[via];
   let h = `<div class="modo-badge ${m.clase}" role="status"><span class="dot"></span><b>Modo: ${m.titulo}</b><span>${esc(m.detalle())}</span>${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>`;
-  h += `<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
+  const titulo = p.quiz ? `Perfil de gustos que armó ${quien} con tu quiz` : `Lo que entendió ${quien}`;
+  h += `<div class="read"><h3>${titulo}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
   h += dentro.length ? dentro.map((x) => giftRow(x, "", r, via)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
   if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
   if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto", r, via)).join("")}</details>`;
@@ -281,7 +329,7 @@ function comparador(p, r, via) {
   // Intereses que la IA dedujo y que NO estaban escritos en el formulario
   // (comparamos el inicio de cada palabra para que "dibuja" y "dibujo" cuenten como lo mismo)
   const palabrasDe = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
-  const escritas = palabrasDe([...p.tags, p.desc, p.wish].join(" "));
+  const escritas = palabrasDe([...p.tags, p.desc, p.wish, ...(p.quiz || []).map((x) => x.respuesta)].join(" "));
   const inferidos = ((r.interpretacion || {}).intereses || []).filter((i) =>
     !palabrasDe(i).some((w) => escritas.some((e) => e.startsWith(w.slice(0, 5)))));
 

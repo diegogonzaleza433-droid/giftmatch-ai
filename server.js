@@ -44,6 +44,10 @@ function leerPerfil(body = {}) {
     ppto,
     feedback: { buenos: ids(body.feedback?.buenos), malos: ids(body.feedback?.malos) },
     imagen,
+    // Respuestas del quiz de perfil (opcional): máximo 5 pares pregunta/respuesta
+    quiz: Array.isArray(body.quiz)
+      ? body.quiz.slice(0, 5).map((x) => ({ pregunta: texto(x?.pregunta, 120), respuesta: texto(x?.respuesta, 120) })).filter((x) => x.respuesta)
+      : [],
   };
 }
 

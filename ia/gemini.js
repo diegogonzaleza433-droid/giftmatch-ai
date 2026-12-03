@@ -56,13 +56,17 @@ export function armarPrompt(p) {
   const nombres = (ids) => ids.map((id) => porId[id]?.n).filter(Boolean).join("; ");
   const buenos = nombres(p.feedback.buenos) || "nada aún";
   const malos = nombres(p.feedback.malos) || "nada aún";
+  // Si el usuario hizo el quiz, sus respuestas entran al prompt (en la MISMA llamada)
+  const quiz = p.quiz?.length
+    ? "\n- Respuestas de un quiz (el usuario no conoce bien sus gustos):\n" + p.quiz.map((x) => `  · ${x.pregunta} → ${x.respuesta}`).join("\n")
+    : "";
 
   return `Eres el motor de recomendación de GiftMatch AI, una app chilena de amigo secreto.
 Perfil del destinatario:
 - Relación: ${p.nombre || "no indicada"}
 - Intereses: ${p.tags.join(", ") || "no indicados"}
 - Descripción libre: ${p.desc || "(vacía)"}
-- Producto de su wishlist: ${p.wish || "(ninguno)"}${p.imagen ? "\n- Se adjunta una foto de un producto que quiere: identifícalo." : ""}
+- Producto de su wishlist: ${p.wish || "(ninguno)"}${quiz}${p.imagen ? "\n- Se adjunta una foto de un producto que quiere: identifícalo." : ""}
 - Presupuesto máximo: ${p.ppto} CLP
 Retroalimentación previa del usuario (aprende de ella): le sirvieron: ${buenos}; NO le sirvieron: ${malos}.
 
@@ -71,6 +75,7 @@ ${lista}
 
 Tareas:
 1. Interpreta el perfil: deduce intereses implícitos de la descripción (y de la foto si hay).
+   Si hay respuestas de quiz, primero arma con ellas un perfil de gustos (resumen + intereses) y usa ese perfil para elegir.
 2. Elige entre 4 y 7 productos SOLO del catálogo que calcen con el perfil, con puntaje 0-100 de afinidad y una razón breve (menos de 14 palabras) en español de Chile.
    En "por_que" explica en máximo 30 palabras qué dato concreto del perfil te llevó a elegirlo (ej: "Dijiste que dibuja en el metro: el formato A5 cabe en la mochila").
 3. Si el producto de la wishlist (o el de la foto) cuesta más que el presupuesto o no está, marca alternativa_wishlist=true en los productos similares más baratos.
