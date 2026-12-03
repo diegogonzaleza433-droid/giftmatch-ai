@@ -1,0 +1,185 @@
+// Frontend de GiftMatch AI.
+// Es el mismo código del prototipo; lo único que cambió es askAI():
+// antes llamaba a Claude dentro del artefacto, ahora le pide al NUESTRO servidor (/api/recomendar),
+// y el servidor llama a Gemini. La API key nunca pasa por aquí.
+import { CATALOGO as CAT, porId as byId } from "./catalogo.js";
+import { PRESETS, keyOf } from "./perfiles-demo.js";
+
+const $ = (id) => document.getElementById(id);
+const clp = (n) => "$" + n.toLocaleString("es-CL");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/formula ?1/g, "f1");
+
+// Íconos SVG simples según la categoría del producto
+const ICON = {
+  pokemon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h6m6 0h6M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+  f1: "M3 15h18l-2-5H8l-2 5m1 0a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0M9 10l1-3h5",
+  libro: "M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1Zm8 1v13",
+  taza: "M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Zm11 2h2a2 2 0 0 1 0 4h-2M8 3v2m3-2v2",
+  regalo: "M4 10h16v10H4Zm-1-3h18v3H3Zm9 0v13M12 7c-2-4-6-3-5 0m5 0c2-4 6-3 5 0",
+};
+const iconFor = (c) => {
+  const g = c.g;
+  const k = g.includes("pokemon") ? "pokemon" : g.includes("f1") || g.includes("autos") ? "f1"
+    : g.includes("libros") || g.includes("comic") ? "libro" : g.includes("cafe") || g.includes("te") ? "taza" : "regalo";
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="#8c1c3f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+};
+
+// ---------- Estado del formulario y feedback ----------
+let tags = ["Pokémon", "Snoopy", "Fórmula 1"], img = null, fb = {};
+try { fb = JSON.parse(localStorage.getItem("gm_fb") || "{}"); } catch (e) {}
+const saveFb = () => { try { localStorage.setItem("gm_fb", JSON.stringify(fb)); } catch (e) {} };
+
+const drawChips = () => {
+  $("chips").innerHTML = tags.map((t, i) => `<span class="chip">${esc(t)}<button type="button" data-i="${i}" aria-label="Quitar ${esc(t)}">×</button></span>`).join("");
+};
+$("chips").onclick = (e) => { const i = e.target.dataset.i; if (i !== undefined) { tags.splice(+i, 1); drawChips(); } };
+const addTag = () => { const v = $("nuevo").value.trim(); if (v && !tags.includes(v)) { tags.push(v); drawChips(); } $("nuevo").value = ""; $("nuevo").focus(); };
+$("add").onclick = addTag;
+$("nuevo").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } };
+const showP = () => { $("pptoTxt").textContent = clp(+$("ppto").value); };
+$("ppto").oninput = showP; showP(); drawChips();
+
+// Botones de perfiles demo: rellenan el formulario y lo envían
+$("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}" class="${i ? "" : "sel"}">${esc(p.label)}</button>`).join("");
+$("presets").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const p = PRESETS[+b.dataset.i];
+  $("nombre").value = p.nombre; tags = [...p.tags]; drawChips(); $("desc").value = p.desc; $("wish").value = p.wish; $("ppto").value = p.ppto; showP();
+  [...$("presets").children].forEach((x) => x.classList.toggle("sel", x === b));
+  $("f").requestSubmit();
+};
+$("foto").onchange = (e) => {
+  img = e.target.files[0] || null; const t = $("thumb");
+  if (img) { t.src = URL.createObjectURL(img); t.style.display = "block"; } else t.style.display = "none";
+};
+
+// Cinta de 5 pasos
+const setStep = (n) => [...$("steps").children].forEach((s, i) => { s.className = "step" + (i < n ? " done" : i === n ? " on" : ""); });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- ¿Hay IA en vivo? Le preguntamos al servidor ----------
+let iaOn = false;
+$("mode").textContent = "Conectando con la IA…";
+fetch("/api/estado")
+  .then((r) => r.json())
+  .then((s) => { iaOn = s.iaDisponible; })
+  .catch(() => { iaOn = false; })
+  .finally(() => {
+    $("mode").textContent = iaOn
+      ? "Modo IA: las recomendaciones las genera Gemini en vivo."
+      : "Modo demo: los 6 perfiles de ejemplo traen respuestas de IA guardadas. Un perfil nuevo usa el plan B de palabras clave.";
+    if (!iaOn) $("f").requestSubmit(); // igual que el prototipo: sin IA, muestra el ejemplo al tiro
+  });
+
+// ---------- Plan B sin IA: coincidencia simple de palabras clave (programación tradicional) ----------
+function offline(p) {
+  const words = norm([...p.tags, p.desc, p.wish].join(" ")).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const recs = CAT.map((c) => {
+    const hits = c.g.filter((g) => words.some((w) => w === g || (w.length > 3 && g.startsWith(w))));
+    return { id: c.id, puntaje: Math.min(95, hits.length * 30), razon: hits.length ? "Coincide con: " + hits.join(", ") : "", alternativa_wishlist: false };
+  }).filter((r) => r.puntaje > 0).sort((a, b) => b.puntaje - a.puntaje).slice(0, 8);
+  return { interpretacion: { resumen: "Sin IA: solo se buscaron palabras exactas en las etiquetas del catálogo. No entiende contexto ni fotos.", intereses: p.tags, evitar: [] }, recomendaciones: recs, tarjeta: "¡Feliz amigo secreto! Espero que te guste este regalo." };
+}
+
+// Convierte la foto a base64 para mandarla en el JSON
+const MAX_FOTO = 4 * 1024 * 1024; // 4 MB
+const aBase64 = (archivo) => new Promise((ok, mal) => {
+  const lector = new FileReader();
+  lector.onload = () => ok(String(lector.result).split(",")[1]); // quitamos el "data:image/...;base64,"
+  lector.onerror = mal;
+  lector.readAsDataURL(archivo);
+});
+
+// ---------- IA: ahora le pregunta a nuestro servidor, que llama a Gemini ----------
+async function askAI(p) {
+  // El feedback viaja como ids; el servidor los convierte en nombres para el prompt
+  const buenos = Object.entries(fb).filter(([, v]) => v > 0).map(([k]) => +k);
+  const malos = Object.entries(fb).filter(([, v]) => v < 0).map(([k]) => +k);
+
+  let imagen = null;
+  if (p.img && p.img.size <= MAX_FOTO) imagen = { mimeType: p.img.type, base64: await aBase64(p.img) };
+
+  const resp = await fetch("/api/recomendar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nombre: p.nombre, tags: p.tags, desc: p.desc, wish: p.wish, ppto: p.ppto, feedback: { buenos, malos }, imagen }),
+    signal: AbortSignal.timeout(25000), // si el servidor no contesta en 25 s, usamos el respaldo
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const error = new Error(data.mensaje || "Error del servidor");
+    error.code = data.error || "error";
+    throw error;
+  }
+  return data.resultado;
+}
+
+// ---------- Programación tradicional: filtro por presupuesto y mejor combinación (fuerza bruta) ----------
+function combinar(recs, ppto) {
+  const ok = recs.filter((r) => byId[r.id].p <= ppto).slice(0, 9);
+  let best = { s: -1, items: [] };
+  const n = ok.length;
+  for (let m = 1; m < (1 << n); m++) { // prueba todas las combinaciones posibles
+    const it = ok.filter((_, i) => m & (1 << i)); if (it.length > 3) continue;
+    const tot = it.reduce((a, r) => a + byId[r.id].p, 0); if (tot > ppto) continue;
+    const s = it.reduce((a, r) => a + r.puntaje, 0) / it.length + 4 * it.length + tot / ppto * 10;
+    if (s > best.s) best = { s, items: it, tot };
+  }
+  return best;
+}
+
+// ---------- Flujo principal: input → IA → filtro → output ----------
+$("f").onsubmit = async (e) => {
+  e.preventDefault(); $("err").textContent = ""; const go = $("go"); go.disabled = true; go.textContent = "Pensando…";
+  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img };
+  let r, via = "IA";
+  try {
+    setStep(0); await wait(350); setStep(1);
+    if (iaOn) {
+      try { r = await askAI(p); }
+      catch (er) { via = "plan B"; $("err").textContent = "La IA no respondió (" + esc(er.code || er.name || "error") + "). Uso la respuesta guardada o el plan B."; }
+    }
+    if (!r) {
+      const pre = PRESETS.find((x) => x.key === keyOf(p));
+      if (pre) { via = "IA guardada"; r = pre.r; await wait(900); }
+      else { via = "plan B"; r = offline(p); if (!iaOn) $("err").textContent = "Perfil nuevo: sin conexión a la IA se muestra el plan B. Elige un perfil de demostración para ver la IA."; }
+    }
+    setStep(2); await wait(450);
+    const recs = (r.recomendaciones || []).filter((x) => byId[x.id]).map((x) => ({ ...x, puntaje: Math.max(0, Math.min(100, +x.puntaje || 0)) })).sort((a, b) => b.puntaje - a.puntaje);
+    setStep(3); await wait(450);
+    const dentro = recs.filter((x) => byId[x.id].p <= p.ppto), fuera = recs.filter((x) => byId[x.id].p > p.ppto);
+    const combo = combinar(dentro, p.ppto);
+    setStep(4); await wait(300);
+    render(p, r, dentro, fuera, combo, via); setStep(5);
+  } catch (er) { $("err").textContent = "Algo falló: " + esc(er && er.message || er); }
+  go.disabled = false; go.textContent = "Recomendar regalos";
+};
+
+function giftRow(x, extra) {
+  const c = byId[x.id]; const f = fb[c.id] || 0;
+  return `<div class="gift"><div class="ico">${iconFor(c)}</div><div><h3>${esc(c.n)}${x.alternativa_wishlist ? '<span class="badge">Alternativa económica</span>' : ""}</h3>
+  <p>${esc(x.razon || "")}</p><p>${esc(c.t)}${extra || ""}</p>
+  <div class="fb" data-id="${c.id}"><button type="button" data-v="1" class="${f > 0 ? "sel" : ""}">Me sirve</button><button type="button" data-v="-1" class="${f < 0 ? "sel" : ""}">No me sirve</button></div></div>
+  <div><div class="price">${clp(c.p)}</div><div class="score">afinidad ${x.puntaje}%</div></div></div>`;
+}
+
+function render(p, r, dentro, fuera, combo, via) {
+  const it = r.interpretacion || {};
+  const quien = via === "IA" ? "la IA (Gemini en vivo)" : via === "IA guardada" ? "la IA (respuesta guardada)" : "el plan B (sin IA)";
+  let h = `<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
+  h += dentro.length ? dentro.map((x) => giftRow(x)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
+  if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
+  if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto")).join("")}</details>`;
+  if (r.tarjeta) h += `<div class="card"><h3>Tarjeta generada</h3>${esc(r.tarjeta)}</div>`;
+  h += `<details><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
+  $("out").innerHTML = h;
+}
+
+// Feedback "Me sirve / No me sirve": se guarda en el navegador y viaja a la IA en la próxima búsqueda
+$("out").onclick = (e) => {
+  const b = e.target.closest(".fb button"); if (!b) return;
+  const id = b.parentElement.dataset.id, v = +b.dataset.v;
+  fb[id] = fb[id] === v ? 0 : v; saveFb();
+  [...b.parentElement.children].forEach((x) => x.classList.toggle("sel", +x.dataset.v === fb[id]));
+};

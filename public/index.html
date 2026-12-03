@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GiftMatch AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festivo pero claro, una demo que se explica sola frente al profe
+   IDEA: una etiqueta de regalo: perfil arriba, sugerencias abajo, todo amarrado por el flujo de IA
+   PICTURE: el formulario y las tarjetas de regalo son la imagen; la cinta de pasos muestra la IA trabajando
+   COLOUR and TYPE: berry #8c1c3f dominante, rosado pálido de apoyo, dorado de acento; Sora + Inter
+   LAYOUT: banda de título berry, dos columnas (perfil | resultados) que se apilan en el teléfono */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170d11);--ink:light-dark(#1d1418,#f7e9ee);--mute:light-dark(#6b5a61,#c2aab3);
+--berry:#8c1c3f;--blush:light-dark(#fdeef2,#2a161d);--line:light-dark(#efd6de,#3d2530);--gold:#f5b400;
+--card:light-dark(#ffffff,#1f1217);--ok:light-dark(#1d6b45,#7fd6a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.top{background:var(--berry);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(18px,3vw,30px)}
+.top h1{font-size:clamp(30px,5vw,46px)}
+.top p{margin:8px 0 0;max-width:62ch;color:#fbdbe5}
+.tag{display:inline-block;background:var(--gold);color:#2b1a00;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h2{font-size:20px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+label:first-of-type{margin-top:0}
+.hint{font-weight:400;color:var(--mute)}
+input[type=text],textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--blush);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 12px;font-size:15px}
+.chip button{border:0;background:none;color:var(--mute);font-size:18px;width:28px;height:28px;border-radius:50%;cursor:pointer}
+.row{display:flex;gap:8px}.row input{flex:1}
+.btn{font:600 16px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--blush);color:var(--ink);padding:0 16px;min-height:44px;cursor:pointer}
+.btn.main{background:var(--berry);color:#fff;border-color:var(--berry);width:100%;margin-top:20px;font-size:17px}
+.btn.main:disabled{opacity:.6;cursor:wait}
+.budget{display:flex;align-items:baseline;justify-content:space-between}
+.budget b{font-family:Sora,sans-serif;font-size:24px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--berry);height:32px}
+.file{font-size:14px;color:var(--mute)}
+.thumb{margin-top:8px;max-width:120px;border-radius:10px;display:none}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.step{border-radius:10px;padding:10px 8px;background:var(--blush);border:1px solid var(--line);font-size:13px;line-height:1.3;color:var(--mute);transition:background .3s,color .3s}
+.step b{display:block;color:var(--ink);font-size:13px}
+.step.on{background:var(--gold);color:#2b1a00;border-color:var(--gold)}.step.on b{color:#2b1a00}
+.step.done{background:var(--berry);color:#fbdbe5;border-color:var(--berry)}.step.done b{color:#fff}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.step{display:flex;gap:8px}}
+@media(prefers-reduced-motion:reduce){.step{transition:none}}
+.mode{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+.empty{color:var(--mute);padding:28px 4px;text-align:center}
+.read{background:var(--blush);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:15px}
+.read h3{font-size:15px;margin-bottom:6px}
+.gift{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.ico{width:56px;height:56px;border-radius:12px;background:var(--blush);display:grid;place-items:center}
+.ico svg{width:30px;height:30px}
+.gift h3{font-size:16px;font-family:Inter,sans-serif;font-weight:600}
+.gift p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+.price{font-family:Sora,sans-serif;font-weight:700;white-space:nowrap;text-align:right}
+.score{font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:600;background:var(--gold);color:#2b1a00;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.fb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.fb button{font:500 13px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.fb button.sel{background:var(--berry);color:#fff;border-color:var(--berry)}
+.combo{margin-top:18px;background:var(--berry);color:#fff;border-radius:14px;padding:16px 18px}
+.combo h3{font-size:17px}.combo .tot{font-family:Sora,sans-serif;font-size:30px;margin:6px 0 2px}
+.combo p{margin:0;color:#fbdbe5;font-size:14px}
+.card{margin-top:16px;border:2px dashed var(--gold);border-radius:14px;padding:16px 18px;font-size:15px}
+.card h3{font-size:15px;margin-bottom:6px}
+details{margin-top:16px;font-size:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
+pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font-size:12px;white-space:pre-wrap}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.err{color:#c0392b;font-size:14px;margin-top:10px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.presets button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--berry);background:none;color:var(--ink);cursor:pointer}
+.presets button.sel{background:var(--berry);color:#fff}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="tag">Prueba de concepto</span>
+  <h1>GiftMatch AI</h1>
+  <p>Describe a tu amigo secreto, fija el presupuesto y la IA elige regalos del catálogo, arma la mejor combinación y escribe la tarjeta.</p>
+</header>
+
+<main class="wrap">
+  <form class="panel" id="f">
+    <h2>Perfil del destinatario</h2>
+    <p class="hint" style="margin:-6px 0 8px;font-size:14px">Perfiles de demostración (con respuesta de IA incluida):</p>
+    <div class="presets" id="presets"></div>
+    <label for="nombre">Nombre o relación <span class="hint">(opcional)</span></label>
+    <input type="text" id="nombre" value="Compañera de trabajo">
+
+    <label for="nuevo">Gustos e intereses</label>
+    <div class="chips" id="chips"></div>
+    <div class="row"><input type="text" id="nuevo" placeholder="Ej: café, running, anime"><button type="button" class="btn" id="add">Agregar</button></div>
+
+    <label for="desc">Cuéntale más a la IA <span class="hint">(texto libre)</span></label>
+    <textarea id="desc">Le encanta coleccionar cosas, siempre anda con su taza de café y ve todas las carreras los domingos.</textarea>
+
+    <label for="wish">Algo de su wishlist <span class="hint">(opcional)</span></label>
+    <input type="text" id="wish" value="Caja Elite de Pokémon">
+
+    <label for="foto">Foto de un producto que quiere <span class="hint">(opcional)</span></label>
+    <input type="file" id="foto" accept="image/*" class="file">
+    <img id="thumb" class="thumb" alt="Foto subida">
+
+    <label for="ppto">Presupuesto máximo</label>
+    <div class="budget"><span class="hint">CLP</span><b id="pptoTxt"></b></div>
+    <input type="range" id="ppto" min="5000" max="60000" step="1000" value="20000">
+
+    <button class="btn main" id="go" type="submit">Recomendar regalos</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+
+  <section class="panel" aria-live="polite">
+    <h2>Lo que hace la IA</h2>
+    <div class="steps" id="steps">
+      <div class="step"><b>1. Input</b>Gustos, foto, presupuesto</div>
+      <div class="step"><b>2. IA interpreta</b>Entiende el perfil</div>
+      <div class="step"><b>3. Catálogo</b>Busca productos afines</div>
+      <div class="step"><b>4. Filtro</b>Presupuesto y combinación</div>
+      <div class="step"><b>5. Output</b>Regalos y tarjeta</div>
+    </div>
+    <div class="mode" id="mode"></div>
+    <div id="out"><div class="empty">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
+    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). Tu retroalimentación se guarda en este navegador y se envía a la IA en la próxima búsqueda.</p>
+  </section>
+</main>
+
+<!-- La lógica está en app.js (módulo ES: importa catalogo.js y perfiles-demo.js) -->
+<script type="module" src="app.js"></script>
+</body>
+</html>
