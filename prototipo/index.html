@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GiftMatch AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festivo pero claro, una demo que se explica sola frente al profe
+   IDEA: una etiqueta de regalo: perfil arriba, sugerencias abajo, todo amarrado por el flujo de IA
+   PICTURE: el formulario y las tarjetas de regalo son la imagen; la cinta de pasos muestra la IA trabajando
+   COLOUR and TYPE: berry #8c1c3f dominante, rosado pálido de apoyo, dorado de acento; Sora + Inter
+   LAYOUT: banda de título berry, dos columnas (perfil | resultados) que se apilan en el teléfono */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170d11);--ink:light-dark(#1d1418,#f7e9ee);--mute:light-dark(#6b5a61,#c2aab3);
+--berry:#8c1c3f;--blush:light-dark(#fdeef2,#2a161d);--line:light-dark(#efd6de,#3d2530);--gold:#f5b400;
+--card:light-dark(#ffffff,#1f1217);--ok:light-dark(#1d6b45,#7fd6a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.top{background:var(--berry);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(18px,3vw,30px)}
+.top h1{font-size:clamp(30px,5vw,46px)}
+.top p{margin:8px 0 0;max-width:62ch;color:#fbdbe5}
+.tag{display:inline-block;background:var(--gold);color:#2b1a00;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h2{font-size:20px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+label:first-of-type{margin-top:0}
+.hint{font-weight:400;color:var(--mute)}
+input[type=text],textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--blush);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 12px;font-size:15px}
+.chip button{border:0;background:none;color:var(--mute);font-size:18px;width:28px;height:28px;border-radius:50%;cursor:pointer}
+.row{display:flex;gap:8px}.row input{flex:1}
+.btn{font:600 16px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--blush);color:var(--ink);padding:0 16px;min-height:44px;cursor:pointer}
+.btn.main{background:var(--berry);color:#fff;border-color:var(--berry);width:100%;margin-top:20px;font-size:17px}
+.btn.main:disabled{opacity:.6;cursor:wait}
+.budget{display:flex;align-items:baseline;justify-content:space-between}
+.budget b{font-family:Sora,sans-serif;font-size:24px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--berry);height:32px}
+.file{font-size:14px;color:var(--mute)}
+.thumb{margin-top:8px;max-width:120px;border-radius:10px;display:none}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.step{border-radius:10px;padding:10px 8px;background:var(--blush);border:1px solid var(--line);font-size:13px;line-height:1.3;color:var(--mute);transition:background .3s,color .3s}
+.step b{display:block;color:var(--ink);font-size:13px}
+.step.on{background:var(--gold);color:#2b1a00;border-color:var(--gold)}.step.on b{color:#2b1a00}
+.step.done{background:var(--berry);color:#fbdbe5;border-color:var(--berry)}.step.done b{color:#fff}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.step{display:flex;gap:8px}}
+@media(prefers-reduced-motion:reduce){.step{transition:none}}
+.mode{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+.empty{color:var(--mute);padding:28px 4px;text-align:center}
+.read{background:var(--blush);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:15px}
+.read h3{font-size:15px;margin-bottom:6px}
+.gift{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.ico{width:56px;height:56px;border-radius:12px;background:var(--blush);display:grid;place-items:center}
+.ico svg{width:30px;height:30px}
+.gift h3{font-size:16px;font-family:Inter,sans-serif;font-weight:600}
+.gift p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+.price{font-family:Sora,sans-serif;font-weight:700;white-space:nowrap;text-align:right}
+.score{font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:600;background:var(--gold);color:#2b1a00;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.fb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.fb button{font:500 13px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.fb button.sel{background:var(--berry);color:#fff;border-color:var(--berry)}
+.combo{margin-top:18px;background:var(--berry);color:#fff;border-radius:14px;padding:16px 18px}
+.combo h3{font-size:17px}.combo .tot{font-family:Sora,sans-serif;font-size:30px;margin:6px 0 2px}
+.combo p{margin:0;color:#fbdbe5;font-size:14px}
+.card{margin-top:16px;border:2px dashed var(--gold);border-radius:14px;padding:16px 18px;font-size:15px}
+.card h3{font-size:15px;margin-bottom:6px}
+details{margin-top:16px;font-size:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
+pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font-size:12px;white-space:pre-wrap}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.err{color:#c0392b;font-size:14px;margin-top:10px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.presets button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--berry);background:none;color:var(--ink);cursor:pointer}
+.presets button.sel{background:var(--berry);color:#fff}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="tag">Prueba de concepto</span>
+  <h1>GiftMatch AI</h1>
+  <p>Describe a tu amigo secreto, fija el presupuesto y la IA elige regalos del catálogo, arma la mejor combinación y escribe la tarjeta.</p>
+</header>
+
+<main class="wrap">
+  <form class="panel" id="f">
+    <h2>Perfil del destinatario</h2>
+    <p class="hint" style="margin:-6px 0 8px;font-size:14px">Perfiles de demostración (con respuesta de IA incluida):</p>
+    <div class="presets" id="presets"></div>
+    <label for="nombre">Nombre o relación <span class="hint">(opcional)</span></label>
+    <input type="text" id="nombre" value="Compañera de trabajo">
+
+    <label for="nuevo">Gustos e intereses</label>
+    <div class="chips" id="chips"></div>
+    <div class="row"><input type="text" id="nuevo" placeholder="Ej: café, running, anime"><button type="button" class="btn" id="add">Agregar</button></div>
+
+    <label for="desc">Cuéntale más a la IA <span class="hint">(texto libre)</span></label>
+    <textarea id="desc">Le encanta coleccionar cosas, siempre anda con su taza de café y ve todas las carreras los domingos.</textarea>
+
+    <label for="wish">Algo de su wishlist <span class="hint">(opcional)</span></label>
+    <input type="text" id="wish" value="Caja Elite de Pokémon">
+
+    <label for="foto">Foto de un producto que quiere <span class="hint">(opcional)</span></label>
+    <input type="file" id="foto" accept="image/*" class="file">
+    <img id="thumb" class="thumb" alt="Foto subida">
+
+    <label for="ppto">Presupuesto máximo</label>
+    <div class="budget"><span class="hint">CLP</span><b id="pptoTxt"></b></div>
+    <input type="range" id="ppto" min="5000" max="60000" step="1000" value="20000">
+
+    <button class="btn main" id="go" type="submit">Recomendar regalos</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+
+  <section class="panel" aria-live="polite">
+    <h2>Lo que hace la IA</h2>
+    <div class="steps" id="steps">
+      <div class="step"><b>1. Input</b>Gustos, foto, presupuesto</div>
+      <div class="step"><b>2. IA interpreta</b>Entiende el perfil</div>
+      <div class="step"><b>3. Catálogo</b>Busca productos afines</div>
+      <div class="step"><b>4. Filtro</b>Presupuesto y combinación</div>
+      <div class="step"><b>5. Output</b>Regalos y tarjeta</div>
+    </div>
+    <div class="mode" id="mode"></div>
+    <div id="out"><div class="empty">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
+    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). Tu retroalimentación se guarda en este navegador y se envía a la IA en la próxima búsqueda.</p>
+  </section>
+</main>
+
+<script>
+{
+const CAT=[
+[1,"Peluche de Snoopy 30 cm",14990,"Juguetería Central","snoopy peanuts peluche tierno"],
+[2,"Sobre de cartas Pokémon",4990,"Juguetería Central","pokemon cartas coleccionable juegos"],
+[3,"Caja Elite Pokémon TCG",49990,"Juguetería Central","pokemon cartas coleccionable juegos"],
+[4,"Auto McLaren F1 escala 1:43",12990,"Hobby Racing","f1 formula1 autos carreras coleccionable"],
+[5,"Gorro de escudería F1",24990,"Hobby Racing","f1 formula1 carreras ropa"],
+[6,"Taza Snoopy y Woodstock",7990,"Casa Deco","snoopy peanuts taza cafe te"],
+[7,"Cómic Peanuts tomo 1",18990,"Librería Andes","snoopy peanuts comic lectura libros"],
+[8,"Lego Technic auto de carrera",39990,"Juguetería Central","lego armar autos carreras f1"],
+[9,"Rompecabezas 1000 piezas",11990,"Librería Andes","puzzle juegos paciencia hogar"],
+[10,"Café de especialidad + prensa francesa",22990,"Café del Puerto","cafe desayuno cocina"],
+[11,"Kit de acuarelas con block",15990,"Librería Andes","arte pintura dibujo manualidades"],
+[12,"Cuaderno de dibujo A5",6990,"Librería Andes","arte dibujo escritura"],
+[13,"Audífonos inalámbricos",19990,"TecnoSur","musica tecnologia"],
+[14,"Parlante bluetooth mini",16990,"TecnoSur","musica tecnologia fiesta"],
+[15,"Botella térmica deportiva",9990,"Deportes Sur","deporte running gym outdoor cafe"],
+[16,"Set de bandas elásticas",8990,"Deportes Sur","gym deporte fitness"],
+[17,"Calcetines técnicos de running",5990,"Deportes Sur","running deporte"],
+[18,"Novela juvenil bestseller",12990,"Librería Andes","lectura libros"],
+[19,"Juego de cartas para fiestas",14990,"Juguetería Central","juegos mesa fiesta amigos"],
+[20,"Juego de mesa de estrategia",29990,"Juguetería Central","juegos mesa estrategia"],
+[21,"Suculenta en macetero",6990,"Vivero Los Aromos","plantas hogar deco"],
+[22,"Vela aromática de soya",8990,"Casa Deco","hogar relajo aromas deco"],
+[23,"Set de mascarillas faciales",12990,"Botica Natural","skincare belleza autocuidado"],
+[24,"Kit de té en hebras (4 sabores)",10990,"Café del Puerto","te relajo desayuno"],
+[25,"Caja de chocolates artesanales",9990,"Chocolatería Sur","dulces chocolate"],
+[26,"Llavero acrílico Pokémon",3990,"Juguetería Central","pokemon accesorio coleccionable"],
+[27,"Polera estampada Pokémon",13990,"Juguetería Central","pokemon ropa"],
+[28,"Póster enmarcado de circuito F1",15990,"Hobby Racing","f1 formula1 carreras deco"],
+[29,"Pack de film para cámara instantánea",11990,"TecnoSur","fotografia recuerdos"],
+[30,"Funda de celular personalizable",7990,"TecnoSur","tecnologia personalizado accesorio"],
+[31,"Libro de recetas fáciles",14990,"Librería Andes","cocina libros"],
+[32,"Delantal de cocina divertido",8990,"Casa Deco","cocina hogar"]
+].map(([id,n,p,t,g])=>({id,n,p,t,g:g.split(" ")}));
+const byId=Object.fromEntries(CAT.map(c=>[c.id,c]));
+/* Respuestas generadas por IA (Claude) con el mismo prompt de askAI, guardadas para usar sin conexión */
+const R=(id,puntaje,razon,alt)=>({id,puntaje,razon,alternativa_wishlist:!!alt});
+const PRESETS=[
+{label:"Pokémon, Snoopy y F1",nombre:"Compañera de trabajo",tags:["Pokémon","Snoopy","Fórmula 1"],desc:"Le encanta coleccionar cosas, siempre anda con su taza de café y ve todas las carreras los domingos.",wish:"Caja Elite de Pokémon",ppto:20000,
+ r:{interpretacion:{resumen:"Es coleccionista, fan de Pokémon, Snoopy y la F1, y toma café a diario. Su wishlist (Caja Elite Pokémon) supera el presupuesto.",intereses:["Pokémon","Snoopy","Fórmula 1","coleccionables","café"],wishlist_detectado:"Caja Elite Pokémon TCG ($49.990)",evitar:[]},
+ recomendaciones:[R(4,95,"Coleccionable de F1 ideal para quien ve todas las carreras"),R(6,92,"Une Snoopy con su hábito diario del café"),R(2,90,"Versión accesible de su wishlist Pokémon",1),R(1,88,"Su personaje favorito, en formato tierno"),R(26,80,"Detalle Pokémon coleccionable y barato para complementar",1),R(28,74,"Decoración temática de F1 para su espacio"),R(3,85,"Es exactamente su wishlist, pero excede el presupuesto")],
+ tarjeta:"Para la coleccionista oficial de la oficina: que este regalo sume un tesoro más a tu repisa y te acompañe entre café y carrera. ¡Feliz amigo secreto!"}},
+{label:"Deportista cafetero",nombre:"Amigo de la U",tags:["Running","Gimnasio"],desc:"Sale a correr todas las mañanas antes de clases y vive con sueño, toma mucho café.",wish:"",ppto:15000,
+ r:{interpretacion:{resumen:"Corredor matutino y constante en el gimnasio; el café es parte de su rutina antes de entrenar o estudiar.",intereses:["running","gimnasio","café","rutina matutina"],wishlist_detectado:null,evitar:[]},
+ recomendaciones:[R(15,95,"Le sirve para correr y para llevar café a clases"),R(17,88,"Útil y de uso diario para sus salidas a correr"),R(16,85,"Complementa su entrenamiento en el gimnasio"),R(13,76,"Para correr con música, aunque supera el presupuesto"),R(10,70,"Gran regalo cafetero, pero excede el presupuesto")],
+ tarjeta:"Para quien corre antes de que salga el sol: que este regalo te acompañe en cada kilómetro y en cada café de las 8 a.m. ¡A seguir sumando metas!"}},
+{label:"Artista lectora",nombre:"Prima",tags:["Arte","Lectura"],desc:"Es tranquila, dibuja en el metro camino a la U y siempre anda con un libro.",wish:"",ppto:25000,
+ r:{interpretacion:{resumen:"Persona tranquila y creativa que dibuja en trayectos cortos; valora objetos portátiles y la lectura.",intereses:["dibujo","acuarela","lectura","objetos portátiles"],wishlist_detectado:null,evitar:["regalos ruidosos o de fiesta"]},
+ recomendaciones:[R(11,95,"Para llevar su dibujo al color"),R(12,93,"Formato A5 portátil, perfecto para dibujar en el metro"),R(18,82,"Nueva lectura para sus trayectos"),R(7,72,"Cómic ilustrado que une dibujo y lectura"),R(24,60,"Un momento de calma para leer con té")],
+ tarjeta:"Para la que convierte el metro en taller: que estas páginas se llenen de trazos y colores tuyos. ¡Feliz amigo secreto!"}},
+{label:"Recién mudada",nombre:"Hermana",tags:["Cocina","Plantas"],desc:"Se acaba de mudar sola a su primer departamento y está aprendiendo a cocinar.",wish:"",ppto:12000,
+ r:{interpretacion:{resumen:"Está armando su primer hogar y aprendiendo a cocinar; le sirven cosas útiles y que decoren.",intereses:["cocina","plantas","hogar nuevo","decoración"],wishlist_detectado:null,evitar:[]},
+ recomendaciones:[R(21,94,"Le da vida a su primer departamento sin mucho cuidado"),R(32,85,"Divertido y útil mientras aprende a cocinar"),R(22,76,"Hace sentir hogar el departamento nuevo"),R(31,88,"Perfecto para aprender a cocinar, pero excede el presupuesto")],
+ tarjeta:"¡Bienvenida a tu primer hogar! Que este regalo lo haga un poquito más tuyo y que tus primeras recetas salgan increíbles."}},
+{label:"Alma de la fiesta",nombre:"Amigo del colegio",tags:["Música","Juegos de mesa"],desc:"Siempre organiza las juntas, pone la música y saca juegos para todos.",wish:"",ppto:30000,
+ r:{interpretacion:{resumen:"Anfitrión de las juntas: le gustan los regalos para compartir con el grupo, con música y juegos.",intereses:["música","juegos de mesa","fiestas","compartir"],wishlist_detectado:null,evitar:[]},
+ recomendaciones:[R(19,95,"Ideal para animar sus juntas con todo el grupo"),R(14,93,"Para que la música lo acompañe a cada junta"),R(20,80,"Para las noches de juegos más largas"),R(13,68,"Música personal, aunque menos para compartir"),R(25,60,"Algo dulce para compartir en la junta")],
+ tarjeta:"Para el que siempre arma el panorama: ahora te toca recibir algo para la próxima junta. ¡Que no pare la fiesta!"}},
+{label:"Estresado con la U",nombre:"Compañero de grupo",tags:["Skincare","Té"],desc:"Anda muy estresado con las entregas, le gusta relajarse en las noches.",wish:"Set de mascarillas faciales",ppto:10000,
+ r:{interpretacion:{resumen:"Necesita relajo y autocuidado en época de entregas. Su wishlist (mascarillas) supera levemente el presupuesto.",intereses:["autocuidado","skincare","té","relajo nocturno"],wishlist_detectado:"Set de mascarillas faciales ($12.990)",evitar:[]},
+ recomendaciones:[R(23,92,"Es su wishlist, pero excede el presupuesto"),R(24,90,"Té para relajarse en las noches de entregas"),R(22,88,"Ambiente de relajo, alternativa a su wishlist",1),R(25,72,"Un gusto dulce para sobrevivir las entregas")],
+ tarjeta:"Para sobrevivir la temporada de entregas: respira, prende la vela y date una pausa. ¡Te la mereces!"}}];
+const keyOf=p=>JSON.stringify([p.tags.map(t=>t.toLowerCase()).sort(),p.desc,p.wish,+p.ppto]);
+PRESETS.forEach(p=>p.key=keyOf(p));
+const $=id=>document.getElementById(id);
+const clp=n=>"$"+n.toLocaleString("es-CL");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/formula ?1/g,"f1");
+const ICON={pokemon:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h6m6 0h6M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+ f1:"M3 15h18l-2-5H8l-2 5m1 0a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0M9 10l1-3h5",
+ libro:"M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1Zm8 1v13",
+ taza:"M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Zm11 2h2a2 2 0 0 1 0 4h-2M8 3v2m3-2v2",
+ regalo:"M4 10h16v10H4Zm-1-3h18v3H3Zm9 0v13M12 7c-2-4-6-3-5 0m5 0c2-4 6-3 5 0"};
+const iconFor=c=>{const g=c.g;const k=g.includes("pokemon")?"pokemon":g.includes("f1")||g.includes("autos")?"f1":g.includes("libros")||g.includes("comic")?"libro":g.includes("cafe")||g.includes("te")?"taza":"regalo";
+ return `<svg viewBox="0 0 24 24" fill="none" stroke="#8c1c3f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`};
+
+let tags=["Pokémon","Snoopy","Fórmula 1"],img=null,fb={};
+try{fb=JSON.parse(localStorage.getItem("gm_fb")||"{}")}catch(e){}
+const saveFb=()=>{try{localStorage.setItem("gm_fb",JSON.stringify(fb))}catch(e){}};
+
+const drawChips=()=>{$("chips").innerHTML=tags.map((t,i)=>`<span class="chip">${esc(t)}<button type="button" data-i="${i}" aria-label="Quitar ${esc(t)}">×</button></span>`).join("")};
+$("chips").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){tags.splice(+i,1);drawChips()}};
+const addTag=()=>{const v=$("nuevo").value.trim();if(v&&!tags.includes(v)){tags.push(v);drawChips()}$("nuevo").value="";$("nuevo").focus()};
+$("add").onclick=addTag;
+$("nuevo").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addTag()}};
+const showP=()=>{$("pptoTxt").textContent=clp(+$("ppto").value)};$("ppto").oninput=showP;showP();drawChips();
+$("presets").innerHTML=PRESETS.map((p,i)=>`<button type="button" data-i="${i}" class="${i?"":"sel"}">${esc(p.label)}</button>`).join("");
+$("presets").onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=PRESETS[+b.dataset.i];
+  $("nombre").value=p.nombre;tags=[...p.tags];drawChips();$("desc").value=p.desc;$("wish").value=p.wish;$("ppto").value=p.ppto;showP();
+  [...$("presets").children].forEach(x=>x.classList.toggle("sel",x===b));$("f").requestSubmit()};
+$("foto").onchange=e=>{img=e.target.files[0]||null;const t=$("thumb");if(img){t.src=URL.createObjectURL(img);t.style.display="block"}else t.style.display="none"};
+
+const setStep=n=>[...$("steps").children].forEach((s,i)=>{s.className="step"+(i<n?" done":i===n?" on":"")});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+let sample=null;
+const sinIA=()=>{$("mode").textContent="Modo demo: los 6 perfiles de ejemplo traen respuestas generadas por IA (Claude). Un perfil nuevo usa el plan B de palabras clave."};
+if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s;if(s)$("mode").textContent="Modo IA: las recomendaciones las genera un modelo de lenguaje en vivo.";else sinIA()}).catch(sinIA)}else setTimeout(()=>{sinIA();$("f").requestSubmit()},0);
+$("mode").textContent="Conectando con la IA…";
+
+/* Plan B sin IA: coincidencia simple de palabras clave (programación tradicional) */
+function offline(p){
+  const words=norm([...p.tags,p.desc,p.wish].join(" ")).split(/[^a-z0-9]+/).filter(w=>w.length>1);
+  const recs=CAT.map(c=>{const hits=c.g.filter(g=>words.some(w=>w===g||(w.length>3&&g.startsWith(w))));
+    return{id:c.id,puntaje:Math.min(95,hits.length*30),razon:hits.length?"Coincide con: "+hits.join(", "):"",alternativa_wishlist:false}}).filter(r=>r.puntaje>0).sort((a,b)=>b.puntaje-a.puntaje).slice(0,8);
+  return{interpretacion:{resumen:"Sin IA: solo se buscaron palabras exactas en las etiquetas del catálogo. No entiende contexto ni fotos.",intereses:p.tags,evitar:[]},recomendaciones:recs,tarjeta:"¡Feliz amigo secreto! Espero que te guste este regalo."};
+}
+
+async function askAI(p){
+  const lista=CAT.map(c=>`${c.id}|${c.n}|${c.p}|${c.g.join(",")}`).join("\n");
+  const malos=Object.entries(fb).filter(([,v])=>v<0).map(([k])=>byId[k]?.n).filter(Boolean);
+  const buenos=Object.entries(fb).filter(([,v])=>v>0).map(([k])=>byId[k]?.n).filter(Boolean);
+  const prompt=`Eres el motor de recomendación de GiftMatch AI, una app chilena de amigo secreto.
+Perfil del destinatario:
+- Relación: ${p.nombre||"no indicada"}
+- Intereses: ${p.tags.join(", ")||"no indicados"}
+- Descripción libre: ${p.desc||"(vacía)"}
+- Producto de su wishlist: ${p.wish||"(ninguno)"}${p.img?"\n- Se adjunta una foto de un producto que quiere: identifícalo.":""}
+- Presupuesto máximo: ${p.ppto} CLP
+Retroalimentación previa del usuario (aprende de ella): le sirvieron: ${buenos.join("; ")||"nada aún"}; NO le sirvieron: ${malos.join("; ")||"nada aún"}.
+
+Catálogo (id|nombre|precio CLP|etiquetas):
+${lista}
+
+Tareas:
+1. Interpreta el perfil: deduce intereses implícitos de la descripción (y de la foto si hay).
+2. Elige entre 4 y 7 productos SOLO del catálogo que calcen con el perfil, con puntaje 0-100 de afinidad y una razón breve (máx 14 palabras) en español de Chile.
+3. Si el producto de la wishlist (o el de la foto) cuesta más que el presupuesto o no está, marca alternativa_wishlist=true en los productos similares más baratos.
+4. Escribe una tarjeta de regalo corta (máx 35 palabras), cálida, sin revelar quién la firma.
+Responde SOLO JSON con esta forma:
+{"interpretacion":{"resumen":"1-2 frases de lo que entendiste","intereses":["..."],"wishlist_detectado":"producto o null","evitar":["..."]},"recomendaciones":[{"id":1,"puntaje":90,"razon":"...","alternativa_wishlist":false}],"tarjeta":"..."}`;
+  const opts={modelTier:"quick"};
+  if(p.img){try{if((await sample.limits()).images)opts.images=[p.img]}catch(e){}}
+  return await sample.json(prompt,opts);
+}
+
+/* Programación tradicional: filtro por presupuesto y mejor combinación (fuerza bruta) */
+function combinar(recs,ppto){
+  const ok=recs.filter(r=>byId[r.id].p<=ppto).slice(0,9);let best={s:-1,items:[]};
+  const n=ok.length;
+  for(let m=1;m<(1<<n);m++){const it=ok.filter((_,i)=>m&(1<<i));if(it.length>3)continue;
+    const tot=it.reduce((a,r)=>a+byId[r.id].p,0);if(tot>ppto)continue;
+    const s=it.reduce((a,r)=>a+r.puntaje,0)/it.length+4*it.length+tot/ppto*10;if(s>best.s)best={s,items:it,tot}}
+  return best;
+}
+
+$("f").onsubmit=async e=>{
+  e.preventDefault();$("err").textContent="";const go=$("go");go.disabled=true;go.textContent="Pensando…";
+  const p={nombre:$("nombre").value.trim(),tags:[...tags],desc:$("desc").value.trim(),wish:$("wish").value.trim(),ppto:+$("ppto").value,img};
+  let r,via="IA";
+  try{
+    setStep(0);await wait(350);setStep(1);
+    if(sample){try{r=await askAI(p)}catch(er){via="plan B";if(er&&er.code==="not_granted")$("mode").textContent="Sin permiso para usar la IA: se usan las respuestas guardadas o el plan B.";else $("err").textContent="La IA no respondió ("+esc(er&&er.code||"error")+"). Uso la respuesta guardada o el plan B."}}
+    if(!r){const pre=PRESETS.find(x=>x.key===keyOf(p));
+      if(pre){via="IA guardada";r=pre.r;await wait(900)}
+      else{via="plan B";r=offline(p);if(!sample)$("err").textContent="Perfil nuevo: sin conexión a la IA se muestra el plan B. Elige un perfil de demostración para ver la IA."}}
+    setStep(2);await wait(450);
+    const recs=(r.recomendaciones||[]).filter(x=>byId[x.id]).map(x=>({...x,puntaje:Math.max(0,Math.min(100,+x.puntaje||0))})).sort((a,b)=>b.puntaje-a.puntaje);
+    setStep(3);await wait(450);
+    const dentro=recs.filter(x=>byId[x.id].p<=p.ppto),fuera=recs.filter(x=>byId[x.id].p>p.ppto);
+    const combo=combinar(dentro,p.ppto);
+    setStep(4);await wait(300);
+    render(p,r,dentro,fuera,combo,via);setStep(5);
+  }catch(er){$("err").textContent="Algo falló: "+esc(er&&er.message||er)}
+  go.disabled=false;go.textContent="Recomendar regalos";
+};
+
+function giftRow(x,extra){const c=byId[x.id];const f=fb[c.id]||0;
+  return `<div class="gift"><div class="ico">${iconFor(c)}</div><div><h3>${esc(c.n)}${x.alternativa_wishlist?'<span class="badge">Alternativa económica</span>':""}</h3>
+  <p>${esc(x.razon||"")}</p><p>${esc(c.t)}${extra||""}</p>
+  <div class="fb" data-id="${c.id}"><button type="button" data-v="1" class="${f>0?"sel":""}">Me sirve</button><button type="button" data-v="-1" class="${f<0?"sel":""}">No me sirve</button></div></div>
+  <div><div class="price">${clp(c.p)}</div><div class="score">afinidad ${x.puntaje}%</div></div></div>`}
+
+function render(p,r,dentro,fuera,combo,via){
+  const it=r.interpretacion||{};
+  const quien=via==="IA"?"la IA (en vivo)":via==="IA guardada"?"la IA (respuesta generada por Claude)":"el plan B (sin IA)";
+  let h=`<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen||"")}${it.intereses&&it.intereses.length?`<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}`:""}${it.wishlist_detectado?`<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}`:""}</div>`;
+  h+=dentro.length?dentro.map(x=>giftRow(x)).join(""):`<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
+  if(combo.items.length)h+=`<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map(x=>byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto-combo.tot)}</p></div>`;
+  if(fuera.length)h+=`<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map(x=>giftRow(x," · supera el presupuesto")).join("")}</details>`;
+  if(r.tarjeta)h+=`<div class="card"><h3>Tarjeta generada</h3>${esc(r.tarjeta)}</div>`;
+  h+=`<details><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r,null,2))}</pre></details>`;
+  $("out").innerHTML=h;
+}
+
+$("out").onclick=e=>{const b=e.target.closest(".fb button");if(!b)return;const id=b.parentElement.dataset.id,v=+b.dataset.v;
+  fb[id]=fb[id]===v?0:v;saveFb();[...b.parentElement.children].forEach(x=>x.classList.toggle("sel",+x.dataset.v===fb[id]))};
+}
+</script>
+</body>
+</html>
