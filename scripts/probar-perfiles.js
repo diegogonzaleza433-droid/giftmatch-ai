@@ -50,6 +50,9 @@ for (const p of PRESETS) {
   revisar(recs.every((r) => r.razon.split(/\s+/).length < 14), "todas las razones tienen menos de 14 palabras");
   revisar(recs.every((r) => r.dentro_presupuesto === porId[r.id].p <= p.ppto), "dentro_presupuesto coincide con el precio");
   revisar(data.resultado.tarjeta.length > 0, "trae tarjeta");
+  revisar(recs.every((r) => r.por_que), "todas traen explicación «¿Por qué?» (por_que)");
+  revisar(data.uso?.entrada > 0 && data.uso?.salida > 0, `trae tokens: ${data.uso?.entrada} entrada, ${data.uso?.salida} salida`);
+  revisar(data.costo === null || data.costo?.clp > 0, `costo estimado: ${data.costo ? "$" + data.costo.clp.toFixed(2) + " CLP" : "sin precio configurado"}`);
 
   // Caso del <ejemplo_de_bueno>: Deportista cafetero
   if (p.label === "Deportista cafetero") {
@@ -66,5 +69,21 @@ for (const p of PRESETS) {
   await espera(PAUSA_MS);
 }
 
-console.log(fallas === 0 ? "✅ Todo OK" : `❌ ${fallas} revisiones fallaron`);
+// Pregunta anónima: 1 llamada con el último perfil
+console.log("▶ Pregunta anónima");
+{
+  const p = PRESETS[PRESETS.length - 1];
+  const resp = await fetch(`${BASE}/api/pregunta-anonima`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nombre: p.nombre, tags: p.tags, desc: p.desc, ppto: p.ppto }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  revisar(resp.ok && data.preguntas?.length === 3, `HTTP ${resp.status}, ${data.preguntas?.length || 0} preguntas ${data.error ? "→ " + data.error : ""}`);
+  revisar((data.preguntas || []).every((q) => !/amigo secreto|regalo/i.test(q)), "ninguna menciona «amigo secreto» ni «regalo»");
+  (data.preguntas || []).forEach((q) => console.log(`      · ${q}`));
+  console.log("");
+}
+
+console.log(fallas === 0 ? "✅ Todo OK": `❌ ${fallas} revisiones fallaron`);
 process.exit(fallas === 0 ? 0 : 1);

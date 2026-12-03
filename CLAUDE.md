@@ -11,14 +11,16 @@ arma la mejor combinación y escribe la tarjeta.
 - No borrar ni modificar `prototipo/index.html`: es la versión original de referencia.
 - Nada de marca, logo ni colores de Falabella. La marca es **GiftMatch AI**.
 - Código simple y comentado en español: el equipo lo tiene que poder explicar en la presentación.
-- No agregar funciones nuevas sin que se pidan (quiz, pregunta anónima, comparador y landing van en prompts posteriores).
+- No agregar funciones nuevas sin que se pidan (la landing va en un prompt posterior).
 - Un commit por etapa, con mensajes claros en español. **No hacer push** hasta que el equipo lo pida.
 - Explicar cada decisión en 1 o 2 líneas, en español de Chile.
 
 ## Cómo está armado
-- `server.js`: Express. Sirve `public/` y expone `GET /api/estado` y `POST /api/recomendar`.
-- `ia/gemini.js`: arma el prompt y llama a Gemini con `@google/genai` (structured output + imagen opcional).
-- `ia/validar.js`: revisa el JSON de Gemini antes de devolverlo (ids del catálogo, puntajes, presupuesto).
+- `server.js`: Express. Sirve `public/` y expone `GET /api/estado`, `POST /api/recomendar` y `POST /api/pregunta-anonima`.
+- `ia/gemini.js`: arma los prompts (con `REGLAS_ETICAS`) y llama a Gemini con `@google/genai` (structured output + imagen opcional). Devuelve texto + tokens usados.
+- `ia/validar.js`: revisa el JSON de Gemini antes de devolverlo (ids del catálogo, puntajes, presupuesto, preguntas).
+- `config/precios.js`: precios de Gemini por 1M tokens y dólar en CLP (panel de métricas).
+- `public/quiz.js`: las 5 preguntas del quiz de perfil.
 - `public/catalogo.js`: los 32 productos. Lo importan el servidor y el navegador (una sola fuente de verdad).
 - `public/perfiles-demo.js`: 6 perfiles de demo con respuestas de IA guardadas.
 - `public/app.js`: frontend. Tres modos visibles: IA en vivo / IA guardada / plan B (palabras clave).
