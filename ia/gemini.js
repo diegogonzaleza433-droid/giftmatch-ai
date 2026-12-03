@@ -77,17 +77,24 @@ Responde SOLO con el JSON pedido.`;
 }
 
 /**
- * Llama a Gemini y devuelve el TEXTO crudo (JSON) de la respuesta.
- * La validación se hace aparte, en validar.js.
+ * Pide recomendaciones para un perfil. Devuelve { texto, uso }:
+ * el TEXTO crudo (JSON) se valida aparte, en validar.js.
  */
 export async function pedirAGemini(perfil) {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
   // El contenido puede tener texto + imagen (multimodal)
   const partes = [{ text: armarPrompt(perfil) }];
   if (perfil.imagen) {
     partes.push({ inlineData: { mimeType: perfil.imagen.mimeType, data: perfil.imagen.base64 } });
   }
+  return llamarGemini(partes, ESQUEMA, 0.4); // 0.4 = bajo: respuestas más estables entre pruebas
+}
+
+/**
+ * Llamada genérica a Gemini (la usan todos los endpoints).
+ * Devuelve { texto, uso } donde uso = tokens que informó Google (para el panel de métricas).
+ */
+async function llamarGemini(partes, esquema, temperatura) {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
   // Un solo "reloj" de 20 s para todos los intentos: así nunca hacemos esperar de más al usuario
   const reloj = AbortSignal.timeout(TIEMPO_MAXIMO_MS);
@@ -99,12 +106,19 @@ export async function pedirAGemini(perfil) {
         contents: [{ role: "user", parts: partes }],
         config: {
           responseMimeType: "application/json", // queremos JSON, no texto libre
-          responseJsonSchema: ESQUEMA,           // ...y con esta forma exacta
-          temperature: 0.4,                      // bajo = respuestas más estables entre pruebas
+          responseJsonSchema: esquema,           // ...y con esta forma exacta
+          temperature: temperatura,
           abortSignal: reloj,
         },
       });
-      return respuesta.text;
+      // usageMetadata trae cuántos tokens se usaron: de ahí sale el costo
+      const u = respuesta.usageMetadata || {};
+      const uso = {
+        entrada: u.promptTokenCount || 0,
+        salida: u.candidatesTokenCount || 0,
+        pensamiento: u.thoughtsTokenCount || 0, // tokens de "razonamiento" interno, se cobran como salida
+      };
+      return { texto: respuesta.text, uso };
     } catch (error) {
       // 503 = modelo saturado, 500 = error interno de Google: suelen pasar solos, vale la pena reintentar
       const temporal = error.status === 503 || error.status === 500;

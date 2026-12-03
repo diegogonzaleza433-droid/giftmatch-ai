@@ -135,8 +135,43 @@ async function askAI(p) {
     error.code = data.error || "error";
     throw error;
   }
-  return data.resultado;
+  return data; // { resultado, uso, costo }: uso y costo alimentan el panel de métricas
 }
+
+// ---------- Panel de métricas de la prueba de concepto (0 llamadas extra) ----------
+// Se guarda en ESTE navegador (localStorage), no en el servidor.
+let met = { busquedas: { "IA": 0, "IA guardada": 0, "plan B": 0 }, ultima: null };
+try { met = { ...met, ...JSON.parse(localStorage.getItem("gm_metricas") || "{}") }; } catch (e) {}
+const saveMet = () => { try { localStorage.setItem("gm_metricas", JSON.stringify(met)); } catch (e) {} };
+const num = (n) => n.toLocaleString("es-CL");
+const usd = (n) => "US$" + n.toLocaleString("es-CL", { maximumFractionDigits: 6 });
+
+function drawMetricas() {
+  const total = Object.values(met.busquedas).reduce((a, b) => a + b, 0);
+  const votos = Object.values(fb).filter((v) => v !== 0);
+  const sirve = votos.filter((v) => v > 0).length;
+  const pct = votos.length ? Math.round((sirve / votos.length) * 100) + "%" : "—";
+  const u = met.ultima;
+  let tokens = "—", detalle = "", costo = "Aún no hay consultas.";
+  if (u && u.via === "IA" && u.uso) {
+    const salida = u.uso.salida + u.uso.pensamiento; // el "pensamiento" se cobra como salida
+    tokens = num(u.uso.entrada + salida);
+    detalle = `${num(u.uso.entrada)} entrada · ${num(salida)} salida`;
+    costo = u.costo
+      ? `${usd(u.costo.usd)} ≈ $${u.costo.clp.toLocaleString("es-CL", { maximumFractionDigits: 2 })} CLP por búsqueda · 1.000 búsquedas ≈ ${clp(Math.round(u.costo.clp * 1000))}`
+      : "Sin precio configurado para este modelo (config/precios.js).";
+  } else if (u) {
+    tokens = "0"; costo = `Última búsqueda: ${MODOS[u.via].titulo}. No se llamó a Gemini, costo $0.`;
+  }
+  $("metricas").innerHTML = `<h3>Métricas de la prueba de concepto</h3>
+    <div class="kpis">
+      <div><b>${num(total)}</b><span>búsquedas<br>(${met.busquedas["IA"]} en vivo · ${met.busquedas["IA guardada"]} guardadas · ${met.busquedas["plan B"]} plan B)</span></div>
+      <div><b>${pct}</b><span>de «Me sirve»<br>(${sirve} de ${votos.length} votos)</span></div>
+      <div><b>${tokens}</b><span>tokens última consulta<br>${detalle}</span></div>
+    </div>
+    <p class="hint">Costo estimado (precio pagado de Gemini): ${esc(costo)} Con la cuota gratuita de AI Studio, hoy el costo real es $0.</p>`;
+}
+drawMetricas();
 
 // ---------- Programación tradicional: filtro por presupuesto y mejor combinación (fuerza bruta) ----------
 function combinar(recs, ppto) {
@@ -157,11 +192,13 @@ $("f").onsubmit = async (e) => {
   e.preventDefault(); $("err").textContent = ""; const go = $("go"); go.disabled = true; go.textContent = "Pensando…";
   const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img };
   let r, via = "IA", motivo = iaOn ? "" : motivoSinIA; // motivo = por qué NO se usó la IA en vivo
+  let datosIA = null; // tokens y costo de la consulta en vivo (si la hubo)
   try {
     setStep(0); await wait(350); setStep(1);
     if (iaOn) {
       try {
-        r = await askAI(p);
+        datosIA = await askAI(p);
+        r = datosIA.resultado;
         $("mode").textContent = `IA en vivo disponible: las recomendaciones las genera Gemini (${modelo}).`;
       }
       catch (er) {
@@ -182,6 +219,10 @@ $("f").onsubmit = async (e) => {
     const combo = combinar(dentro, p.ppto);
     setStep(4); await wait(300);
     render(p, r, dentro, fuera, combo, via, motivo); setStep(5);
+    // Métricas: contamos la búsqueda según el modo y guardamos tokens/costo de la última
+    met.busquedas[via]++;
+    met.ultima = { via, uso: datosIA && datosIA.uso, costo: datosIA && datosIA.costo };
+    saveMet(); drawMetricas();
   } catch (er) { $("err").textContent = "Algo falló: " + esc(er && er.message || er); }
   go.disabled = false; go.textContent = "Recomendar regalos";
 };
@@ -261,4 +302,5 @@ $("out").onclick = (e) => {
   const id = b.parentElement.dataset.id, v = +b.dataset.v;
   fb[id] = fb[id] === v ? 0 : v; saveFb();
   [...b.parentElement.children].forEach((x) => x.classList.toggle("sel", +x.dataset.v === fb[id]));
+  drawMetricas(); // actualiza el % de «Me sirve»
 };

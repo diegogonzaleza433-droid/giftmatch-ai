@@ -96,6 +96,15 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 .comparador .col.sin{border-top-color:var(--mute)}
 .comparador h4{font:600 15px Sora,Inter,sans-serif;margin:0 0 6px}
 .comparador ol{margin:0;padding-left:20px;font-size:14px}.comparador li{margin:4px 0}
+/* Panel de métricas: 3 números grandes, legibles en el proyector */
+.metricas{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.metricas h3{font-size:17px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpis div{background:var(--blush);border-radius:10px;padding:12px}
+.kpis b{display:block;font:700 26px Sora,Inter,sans-serif;color:light-dark(var(--berry),#f3a6bd)}
+.kpis span{font-size:13px;color:var(--mute)}
+.metricas .hint{font-size:13px;margin:10px 0 0}
 .comparador .diferencia{margin:12px 0 0;font-size:15px;border-left:4px solid var(--gold);padding-left:10px}
 </style>
 </head>
@@ -147,6 +156,7 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
     </div>
     <div class="mode" id="mode"></div>
     <div id="out"><div class="empty">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
+    <div class="metricas" id="metricas"></div>
     <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). Tu retroalimentación se guarda en este navegador y se envía a la IA en la próxima búsqueda.</p>
   </section>
 </main>

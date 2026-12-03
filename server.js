@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pedirAGemini, hayKey, modeloActual } from "./ia/gemini.js";
 import { validarRespuesta, RespuestaInvalida } from "./ia/validar.js";
+import { calcularCosto } from "./config/precios.js";
 
 dotenv.config({ quiet: true }); // carga las variables de .env en process.env
 
@@ -56,9 +57,10 @@ app.post("/api/recomendar", async (req, res) => {
   }
 
   try {
-    const texto = await pedirAGemini(perfil);
+    const { texto, uso } = await pedirAGemini(perfil);
     const resultado = validarRespuesta(texto, perfil.ppto);
-    res.json({ modo: "ia-en-vivo", modelo: modeloActual(), resultado });
+    // uso = tokens de esta consulta; costo = estimación con los precios de config/precios.js
+    res.json({ modo: "ia-en-vivo", modelo: modeloActual(), resultado, uso, costo: calcularCosto(modeloActual(), uso) });
   } catch (error) {
     // Traducimos el error a algo que el frontend pueda mostrar en pantalla
     const { status, codigo, mensaje } = clasificarError(error);
