@@ -58,17 +58,37 @@ $("foto").onchange = (e) => {
 const setStep = (n) => [...$("steps").children].forEach((s, i) => { s.className = "step" + (i < n ? " done" : i === n ? " on" : ""); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// ---------- Los 3 modos posibles (se muestran siempre en pantalla) ----------
+const MODOS = {
+  "IA": { clase: "vivo", titulo: "IA en vivo", detalle: () => `Gemini (${modelo}) generó esta respuesta recién.` },
+  "IA guardada": { clase: "guardada", titulo: "IA guardada", detalle: () => "Respuesta de IA pregenerada para este perfil de demostración (no se llamó a Gemini)." },
+  "plan B": { clase: "planb", titulo: "Plan B sin IA", detalle: () => "Búsqueda por palabras clave en las etiquetas del catálogo (programación tradicional)." },
+};
+
+// Traduce el código de error del servidor a una frase entendible
+const MOTIVOS = {
+  sin_key: "el servidor no tiene API key de Gemini",
+  key_invalida: "la API key de Gemini no es válida",
+  limite_de_uso: "se alcanzó el límite de uso gratuito de Gemini",
+  tiempo_agotado: "Gemini tardó demasiado en responder",
+  TimeoutError: "el servidor tardó demasiado en responder",
+  respuesta_invalida: "Gemini respondió con un formato inesperado",
+  modelo_no_existe: "el modelo configurado no está disponible",
+  TypeError: "no hay conexión con el servidor",
+};
+const motivoDe = (er) => MOTIVOS[er.code] || MOTIVOS[er.name] || er.message || "error desconocido";
+
 // ---------- ¿Hay IA en vivo? Le preguntamos al servidor ----------
-let iaOn = false;
+let iaOn = false, modelo = "Gemini", motivoSinIA = "";
 $("mode").textContent = "Conectando con la IA…";
 fetch("/api/estado")
   .then((r) => r.json())
-  .then((s) => { iaOn = s.iaDisponible; })
-  .catch(() => { iaOn = false; })
+  .then((s) => { iaOn = s.iaDisponible; modelo = s.modelo; if (!iaOn) motivoSinIA = MOTIVOS.sin_key; })
+  .catch(() => { iaOn = false; motivoSinIA = MOTIVOS.TypeError; })
   .finally(() => {
     $("mode").textContent = iaOn
-      ? "Modo IA: las recomendaciones las genera Gemini en vivo."
-      : "Modo demo: los 6 perfiles de ejemplo traen respuestas de IA guardadas. Un perfil nuevo usa el plan B de palabras clave.";
+      ? `IA en vivo disponible: las recomendaciones las genera Gemini (${modelo}).`
+      : `Sin IA en vivo (${motivoSinIA}): los 6 perfiles de ejemplo usan respuestas de IA guardadas y un perfil nuevo usa el plan B.`;
     if (!iaOn) $("f").requestSubmit(); // igual que el prototipo: sin IA, muestra el ejemplo al tiro
   });
 
@@ -133,12 +153,19 @@ function combinar(recs, ppto) {
 $("f").onsubmit = async (e) => {
   e.preventDefault(); $("err").textContent = ""; const go = $("go"); go.disabled = true; go.textContent = "Pensando…";
   const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img };
-  let r, via = "IA";
+  let r, via = "IA", motivo = iaOn ? "" : motivoSinIA; // motivo = por qué NO se usó la IA en vivo
   try {
     setStep(0); await wait(350); setStep(1);
     if (iaOn) {
-      try { r = await askAI(p); }
-      catch (er) { via = "plan B"; $("err").textContent = "La IA no respondió (" + esc(er.code || er.name || "error") + "). Uso la respuesta guardada o el plan B."; }
+      try {
+        r = await askAI(p);
+        $("mode").textContent = `IA en vivo disponible: las recomendaciones las genera Gemini (${modelo}).`;
+      }
+      catch (er) {
+        via = "plan B"; motivo = motivoDe(er);
+        $("err").textContent = "La IA en vivo no respondió (" + motivo + "). Uso la respuesta guardada o el plan B.";
+        $("mode").textContent = `La IA en vivo falló en la última búsqueda (${motivo}). Se volverá a intentar en la próxima.`;
+      }
     }
     if (!r) {
       const pre = PRESETS.find((x) => x.key === keyOf(p));
@@ -151,7 +178,7 @@ $("f").onsubmit = async (e) => {
     const dentro = recs.filter((x) => byId[x.id].p <= p.ppto), fuera = recs.filter((x) => byId[x.id].p > p.ppto);
     const combo = combinar(dentro, p.ppto);
     setStep(4); await wait(300);
-    render(p, r, dentro, fuera, combo, via); setStep(5);
+    render(p, r, dentro, fuera, combo, via, motivo); setStep(5);
   } catch (er) { $("err").textContent = "Algo falló: " + esc(er && er.message || er); }
   go.disabled = false; go.textContent = "Recomendar regalos";
 };
@@ -164,10 +191,13 @@ function giftRow(x, extra) {
   <div><div class="price">${clp(c.p)}</div><div class="score">afinidad ${x.puntaje}%</div></div></div>`;
 }
 
-function render(p, r, dentro, fuera, combo, via) {
+function render(p, r, dentro, fuera, combo, via, motivo) {
   const it = r.interpretacion || {};
   const quien = via === "IA" ? "la IA (Gemini en vivo)" : via === "IA guardada" ? "la IA (respuesta guardada)" : "el plan B (sin IA)";
-  let h = `<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
+  // Etiqueta de modo: siempre visible arriba de los resultados
+  const m = MODOS[via];
+  let h = `<div class="modo-badge ${m.clase}" role="status"><span class="dot"></span><b>Modo: ${m.titulo}</b><span>${esc(m.detalle())}</span>${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>`;
+  h += `<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
   h += dentro.length ? dentro.map((x) => giftRow(x)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
   if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
   if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto")).join("")}</details>`;
