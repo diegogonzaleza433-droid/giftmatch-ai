@@ -70,6 +70,7 @@ const MOTIVOS = {
   sin_key: "el servidor no tiene API key de Gemini",
   key_invalida: "la API key de Gemini no es válida",
   limite_de_uso: "se alcanzó el límite de uso gratuito de Gemini",
+  modelo_saturado: "Gemini está saturado en este momento (problema de Google, suele pasar solo)",
   tiempo_agotado: "Gemini tardó demasiado en responder",
   TimeoutError: "el servidor tardó demasiado en responder",
   respuesta_invalida: "Gemini respondió con un formato inesperado",

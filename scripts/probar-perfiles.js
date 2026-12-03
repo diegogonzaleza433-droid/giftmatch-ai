@@ -5,7 +5,9 @@ import { PRESETS } from "../public/perfiles-demo.js";
 import { porId } from "../public/catalogo.js";
 
 const BASE = process.argv[2] || "http://localhost:3000";
-const PAUSA_MS = 3000; // pausa entre perfiles para no chocar con el límite por minuto del plan gratis
+// Pausa entre perfiles: el plan gratis de Gemini permite 5 solicitudes por minuto por modelo,
+// así que esperamos 13 s entre cada una (≈4,6 por minuto). La prueba completa toma ~1,5 minutos.
+const PAUSA_MS = 13000;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let fallas = 0;

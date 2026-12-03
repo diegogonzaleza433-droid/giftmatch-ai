@@ -75,6 +75,7 @@ function clasificarError(error) {
     return { status: 504, codigo: "tiempo_agotado", mensaje: "Gemini tardó demasiado en responder." };
   }
   const s = error.status; // los errores del SDK traen el código HTTP de Google
+  if (s === 503) return { status: 503, codigo: "modelo_saturado", mensaje: "Gemini está saturado en este momento." };
   if (s === 429) return { status: 429, codigo: "limite_de_uso", mensaje: "Se alcanzó el límite de uso gratuito de Gemini." };
   if (s === 400 && /api key/i.test(error.message)) return { status: 401, codigo: "key_invalida", mensaje: "La API key de Gemini no es válida." };
   if (s === 401 || s === 403) return { status: 401, codigo: "key_invalida", mensaje: "La API key de Gemini no es válida o no tiene permiso." };
@@ -83,7 +84,14 @@ function clasificarError(error) {
 }
 
 const PUERTO = process.env.PORT || 3000; // Cloud Run y Vercel definen PORT solos
-app.listen(PUERTO, () => {
+app.listen(PUERTO, (error) => {
+  // Express 5 avisa aquí si no pudo abrir el puerto (por ejemplo, porque otra copia ya lo está usando)
+  if (error) {
+    console.error(error.code === "EADDRINUSE"
+      ? `El puerto ${PUERTO} ya está ocupado: cierra la otra terminal donde corre la app (Ctrl + C) o cambia PORT en .env.`
+      : `No se pudo iniciar el servidor: ${error.message}`);
+    process.exit(1);
+  }
   console.log(`GiftMatch AI corriendo en http://localhost:${PUERTO}`);
   console.log(hayKey()
     ? `IA en vivo con ${modeloActual()}`

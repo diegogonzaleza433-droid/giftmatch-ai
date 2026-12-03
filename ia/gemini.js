@@ -4,6 +4,9 @@ import { GoogleGenAI } from "@google/genai";
 import { CATALOGO, porId } from "../public/catalogo.js";
 
 const TIEMPO_MAXIMO_MS = 20000; // si Gemini tarda más de 20 s, usamos el respaldo
+// 1 intento + 1 reintento si Google está saturado. No más: el plan gratis permite solo
+// 5 solicitudes por minuto por modelo, y cada reintento gasta una.
+const MAX_INTENTOS = 2;
 
 // Leemos las variables cada vez (no al importar) para que funcionen aunque .env cargue después
 export const modeloActual = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -84,16 +87,28 @@ export async function pedirAGemini(perfil) {
     partes.push({ inlineData: { mimeType: perfil.imagen.mimeType, data: perfil.imagen.base64 } });
   }
 
-  const respuesta = await ai.models.generateContent({
-    model: modeloActual(),
-    contents: [{ role: "user", parts: partes }],
-    config: {
-      responseMimeType: "application/json", // queremos JSON, no texto libre
-      responseJsonSchema: ESQUEMA,           // ...y con esta forma exacta
-      temperature: 0.4,                      // bajo = respuestas más estables entre pruebas
-      abortSignal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
-    },
-  });
+  // Un solo "reloj" de 20 s para todos los intentos: así nunca hacemos esperar de más al usuario
+  const reloj = AbortSignal.timeout(TIEMPO_MAXIMO_MS);
 
-  return respuesta.text;
+  for (let intento = 1; ; intento++) {
+    try {
+      const respuesta = await ai.models.generateContent({
+        model: modeloActual(),
+        contents: [{ role: "user", parts: partes }],
+        config: {
+          responseMimeType: "application/json", // queremos JSON, no texto libre
+          responseJsonSchema: ESQUEMA,           // ...y con esta forma exacta
+          temperature: 0.4,                      // bajo = respuestas más estables entre pruebas
+          abortSignal: reloj,
+        },
+      });
+      return respuesta.text;
+    } catch (error) {
+      // 503 = modelo saturado, 500 = error interno de Google: suelen pasar solos, vale la pena reintentar
+      const temporal = error.status === 503 || error.status === 500;
+      if (!temporal || intento >= MAX_INTENTOS || reloj.aborted) throw error;
+      console.warn(`[gemini] intento ${intento} falló (${error.status}), reintentando…`);
+      await new Promise((r) => setTimeout(r, 1500)); // espera 1,5 s antes de reintentar
+    }
+  }
 }

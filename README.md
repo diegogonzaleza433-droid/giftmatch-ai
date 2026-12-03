@@ -59,7 +59,14 @@ Trabajo final del ramo **Introducción a la Inteligencia Artificial** (UAI, 2026
 | **IA guardada** | No hay key / falla Gemini, y es uno de los 6 perfiles demo | Muestra la respuesta de IA pregenerada para ese perfil |
 | **Plan B sin IA** | No hay IA y el perfil es nuevo | Busca palabras clave en las etiquetas (programación tradicional) |
 
-Cuando no se usa la IA en vivo, la pantalla dice por qué (sin key, límite de uso gratuito, timeout, etc.).
+Cuando no se usa la IA en vivo, la pantalla dice por qué (sin key, límite de uso gratuito, Gemini saturado, timeout, etc.).
+
+### Límites del plan gratuito de Gemini
+- **5 solicitudes por minuto por modelo.** Si se pasan, Gemini responde 429 y la app usa el respaldo. `npm run probar` espera 13 s entre perfiles por esto.
+- A veces Google responde **503 (modelo saturado)**. El servidor reintenta 1 vez; si sigue saturado, usa el respaldo.
+- Si el modelo por defecto está saturado, se puede cambiar en `.env` (sin tocar código), por ejemplo:
+  `GEMINI_MODEL=gemini-3.5-flash-lite`. Cada modelo tiene su propia cuota.
+- Si `npm run dev` dice que el puerto 3000 está ocupado, es porque la app ya está corriendo en otra terminal: ciérrala con `Ctrl + C`.
 
 ## Cómo funciona (flujo)
 1. **Input:** gustos, descripción, wishlist, foto opcional y presupuesto (navegador).
