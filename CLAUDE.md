@@ -32,5 +32,5 @@ arma la mejor combinación y escribe la tarjeta.
 
 ## Variables de entorno (`.env`)
 - `GEMINI_API_KEY` — key de Google AI Studio.
-- `GEMINI_MODEL` — modelo (por defecto `gemini-3.8-flash`).
+- `GEMINI_MODEL` — modelo (por defecto `gemini-3.5-flash-lite`; alternativa: `gemini-3.8-flash`).
 - `PORT` — puerto (por defecto 3000).

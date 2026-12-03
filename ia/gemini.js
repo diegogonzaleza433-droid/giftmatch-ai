@@ -9,7 +9,9 @@ const TIEMPO_MAXIMO_MS = 20000; // si Gemini tarda más de 20 s, usamos el respa
 const MAX_INTENTOS = 2;
 
 // Leemos las variables cada vez (no al importar) para que funcionen aunque .env cargue después
-export const modeloActual = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// Por defecto usamos Flash-Lite: en nuestras pruebas fue el que respondió rápido (3-7 s)
+// mientras gemini-3.8-flash estaba saturado.
+export const modeloActual = () => process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 export const hayKey = () => Boolean(process.env.GEMINI_API_KEY?.trim());
 
 // Esquema JSON (structured output): obliga a Gemini a responder con esta forma exacta.
