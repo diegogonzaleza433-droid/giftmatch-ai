@@ -227,10 +227,22 @@ $("f").onsubmit = async (e) => {
   go.disabled = false; go.textContent = "Recomendar regalos";
 };
 
-function giftRow(x, extra) {
+// Texto del botón "¿Por qué este regalo?" según de dónde viene la respuesta (0 llamadas extra)
+function porQue(x, r, via) {
+  if (x.por_que) return x.por_que; // IA en vivo: explicación escrita por Gemini en la misma respuesta
+  if (via === "plan B") return x.etiquetas && x.etiquetas.length
+    ? `Sin IA no hay explicación: solo coincidió con las etiquetas «${x.etiquetas.join("», «")}».`
+    : "Sin IA no hay explicación: solo cruzó palabras.";
+  // IA guardada: no inventamos texto; mostramos lo que la IA sí dejó guardado
+  const intereses = ((r.interpretacion || {}).intereses || []).join(", ");
+  return `${x.razon || ""}${intereses ? ` (intereses que la IA detectó: ${intereses})` : ""}.`;
+}
+
+function giftRow(x, extra, r, via) {
   const c = byId[x.id]; const f = fb[c.id] || 0;
   return `<div class="gift"><div class="ico">${iconFor(c)}</div><div><h3>${esc(c.n)}${x.alternativa_wishlist ? '<span class="badge">Alternativa económica</span>' : ""}</h3>
   <p>${esc(x.razon || "")}</p><p>${esc(c.t)}${extra || ""}</p>
+  <details class="porque"><summary>¿Por qué este regalo?</summary><p>${esc(porQue(x, r, via))}</p></details>
   <div class="fb" data-id="${c.id}"><button type="button" data-v="1" class="${f > 0 ? "sel" : ""}">Me sirve</button><button type="button" data-v="-1" class="${f < 0 ? "sel" : ""}">No me sirve</button></div></div>
   <div><div class="price">${clp(c.p)}</div><div class="score">afinidad ${x.puntaje}%</div></div></div>`;
 }
@@ -242,9 +254,9 @@ function render(p, r, dentro, fuera, combo, via, motivo) {
   const m = MODOS[via];
   let h = `<div class="modo-badge ${m.clase}" role="status"><span class="dot"></span><b>Modo: ${m.titulo}</b><span>${esc(m.detalle())}</span>${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>`;
   h += `<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
-  h += dentro.length ? dentro.map((x) => giftRow(x)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
+  h += dentro.length ? dentro.map((x) => giftRow(x, "", r, via)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
   if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
-  if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto")).join("")}</details>`;
+  if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto", r, via)).join("")}</details>`;
   if (r.tarjeta) h += `<div class="card"><h3>Tarjeta generada</h3>${esc(r.tarjeta)}</div>`;
   h += comparador(p, r, via);
   h += `<details><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;

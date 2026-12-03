@@ -4,6 +4,13 @@
 import { porId } from "../public/catalogo.js";
 
 const MAX_PALABRAS_RAZON = 13; // "menos de 14 palabras"
+const MAX_PALABRAS_POR_QUE = 30;
+
+// Deja un texto en máximo N palabras (agrega "…" si cortó algo)
+export function recortar(texto, max) {
+  const palabras = String(texto || "").trim().split(/\s+/).filter(Boolean);
+  return palabras.length > max ? palabras.slice(0, max).join(" ") + "…" : palabras.join(" ");
+}
 
 // Error con código para que el servidor sepa qué decirle al frontend
 export class RespuestaInvalida extends Error {}
@@ -40,16 +47,15 @@ export function validarRespuesta(texto, presupuesto) {
     // Puntaje siempre entre 0 y 100
     const puntaje = Math.max(0, Math.min(100, Math.round(Number(x.puntaje) || 0)));
 
-    // Razón corta: si el modelo se pasa de largo, la recortamos
-    const palabras = String(x.razon || "").trim().split(/\s+/).filter(Boolean);
-    const razon = palabras.length > MAX_PALABRAS_RAZON
-      ? palabras.slice(0, MAX_PALABRAS_RAZON).join(" ") + "…"
-      : palabras.join(" ");
+    // Textos cortos: si el modelo se pasa de largo, los recortamos
+    const razon = recortar(x.razon, MAX_PALABRAS_RAZON);
+    const por_que = recortar(x.por_que, MAX_PALABRAS_POR_QUE); // explicación del botón "¿Por qué?"
 
     recomendaciones.push({
       id,
       puntaje,
       razon,
+      por_que,
       alternativa_wishlist: x.alternativa_wishlist === true,
       // El precio y el filtro de presupuesto los pone el CÓDIGO, no la IA
       precio: producto.p,

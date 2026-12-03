@@ -39,9 +39,10 @@ export const ESQUEMA = {
           id: { type: "integer", description: "id del producto en el catálogo" },
           puntaje: { type: "integer", minimum: 0, maximum: 100 },
           razon: { type: "string", description: "Razón breve, menos de 14 palabras" },
+          por_que: { type: "string", description: "Explicación de máximo 30 palabras que cita el dato del perfil que justifica el regalo" },
           alternativa_wishlist: { type: "boolean" },
         },
-        required: ["id", "puntaje", "razon", "alternativa_wishlist"],
+        required: ["id", "puntaje", "razon", "por_que", "alternativa_wishlist"],
       },
     },
     tarjeta: { type: "string", description: "Tarjeta de regalo, máximo 35 palabras" },
@@ -71,6 +72,7 @@ ${lista}
 Tareas:
 1. Interpreta el perfil: deduce intereses implícitos de la descripción (y de la foto si hay).
 2. Elige entre 4 y 7 productos SOLO del catálogo que calcen con el perfil, con puntaje 0-100 de afinidad y una razón breve (menos de 14 palabras) en español de Chile.
+   En "por_que" explica en máximo 30 palabras qué dato concreto del perfil te llevó a elegirlo (ej: "Dijiste que dibuja en el metro: el formato A5 cabe en la mochila").
 3. Si el producto de la wishlist (o el de la foto) cuesta más que el presupuesto o no está, marca alternativa_wishlist=true en los productos similares más baratos.
 4. Escribe una tarjeta de regalo corta (máx 35 palabras), cálida, sin revelar quién la firma.
 Responde SOLO con el JSON pedido.`;
