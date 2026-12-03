@@ -1,0 +1,91 @@
+// Servidor de GiftMatch AI (Node.js + Express).
+// 1) Sirve el frontend (carpeta public/).
+// 2) Expone la API: el navegador le pide recomendaciones al servidor, y el servidor a Gemini.
+//    Así la API key queda escondida en el servidor y nunca llega al navegador.
+import dotenv from "dotenv";
+import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { pedirAGemini, hayKey, modeloActual } from "./ia/gemini.js";
+import { validarRespuesta, RespuestaInvalida } from "./ia/validar.js";
+
+dotenv.config({ quiet: true }); // carga las variables de .env en process.env
+
+const app = express();
+const carpeta = path.dirname(fileURLToPath(import.meta.url));
+
+app.use(express.json({ limit: "6mb" })); // 6 MB alcanza para una foto de hasta ~4 MB en base64
+app.use(express.static(path.join(carpeta, "public")));
+
+// ¿Hay IA disponible? El frontend lo consulta al cargar para mostrar el modo.
+app.get("/api/estado", (req, res) => {
+  res.json({ iaDisponible: hayKey(), modelo: modeloActual() });
+});
+
+// Limpia lo que manda el navegador: nunca confiar en datos de afuera
+function leerPerfil(body = {}) {
+  const texto = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const ids = (v) => (Array.isArray(v) ? v.map(Number).filter(Number.isInteger).slice(0, 40) : []);
+  const ppto = Number(body.ppto);
+  if (!Number.isFinite(ppto) || ppto < 1000 || ppto > 1000000) return null;
+
+  let imagen = null;
+  const img = body.imagen;
+  if (img && typeof img.base64 === "string" && /^image\/(png|jpeg|webp|heic|heif)$/.test(img.mimeType)) {
+    imagen = { mimeType: img.mimeType, base64: img.base64 };
+  }
+
+  return {
+    nombre: texto(body.nombre, 80),
+    tags: Array.isArray(body.tags) ? body.tags.map((t) => texto(t, 40)).filter(Boolean).slice(0, 15) : [],
+    desc: texto(body.desc, 600),
+    wish: texto(body.wish, 120),
+    ppto,
+    feedback: { buenos: ids(body.feedback?.buenos), malos: ids(body.feedback?.malos) },
+    imagen,
+  };
+}
+
+// Endpoint principal: perfil → Gemini → JSON validado
+app.post("/api/recomendar", async (req, res) => {
+  const perfil = leerPerfil(req.body);
+  if (!perfil) return res.status(400).json({ error: "perfil_invalido", mensaje: "Falta un presupuesto válido." });
+
+  if (!hayKey()) {
+    return res.status(503).json({ error: "sin_key", mensaje: "El servidor no tiene GEMINI_API_KEY configurada." });
+  }
+
+  try {
+    const texto = await pedirAGemini(perfil);
+    const resultado = validarRespuesta(texto, perfil.ppto);
+    res.json({ modo: "ia-en-vivo", modelo: modeloActual(), resultado });
+  } catch (error) {
+    // Traducimos el error a algo que el frontend pueda mostrar en pantalla
+    const { status, codigo, mensaje } = clasificarError(error);
+    console.error(`[api/recomendar] ${codigo}:`, error.message);
+    res.status(status).json({ error: codigo, mensaje });
+  }
+});
+
+function clasificarError(error) {
+  if (error instanceof RespuestaInvalida) {
+    return { status: 502, codigo: "respuesta_invalida", mensaje: "Gemini respondió con un formato inesperado." };
+  }
+  if (error.name === "TimeoutError" || error.name === "AbortError") {
+    return { status: 504, codigo: "tiempo_agotado", mensaje: "Gemini tardó demasiado en responder." };
+  }
+  const s = error.status; // los errores del SDK traen el código HTTP de Google
+  if (s === 429) return { status: 429, codigo: "limite_de_uso", mensaje: "Se alcanzó el límite de uso gratuito de Gemini." };
+  if (s === 400 && /api key/i.test(error.message)) return { status: 401, codigo: "key_invalida", mensaje: "La API key de Gemini no es válida." };
+  if (s === 401 || s === 403) return { status: 401, codigo: "key_invalida", mensaje: "La API key de Gemini no es válida o no tiene permiso." };
+  if (s === 404) return { status: 502, codigo: "modelo_no_existe", mensaje: `El modelo ${modeloActual()} no está disponible.` };
+  return { status: 502, codigo: "error_gemini", mensaje: "Gemini no respondió correctamente." };
+}
+
+const PUERTO = process.env.PORT || 3000; // Cloud Run y Vercel definen PORT solos
+app.listen(PUERTO, () => {
+  console.log(`GiftMatch AI corriendo en http://localhost:${PUERTO}`);
+  console.log(hayKey()
+    ? `IA en vivo con ${modeloActual()}`
+    : "Sin GEMINI_API_KEY: la app funcionará con IA guardada y plan B");
+});
