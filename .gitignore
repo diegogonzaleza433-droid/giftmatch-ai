@@ -1,0 +1,10 @@
+# Secretos: la API key de Gemini NUNCA se sube
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+.astro/
+.vercel/
+.DS_Store
