@@ -85,8 +85,8 @@ Cuando no se usa la IA en vivo, la pantalla dice por qué (sin key, límite de u
 | **Pregunta anónima**: 3 preguntas neutrales para hacerle al amigo secreto | Problema y privacidad | 1 por clic |
 | **Ética**: reglas anti-estereotipos en el prompt y avisos visibles | Riesgos y ética | 0 |
 
-Costo medido con `gemini-3.5-flash-lite` (precio pagado, 3/12/2026, dólar a $950): ~1.280 tokens de entrada y
-500–700 de salida por recomendación ≈ $1,5–2 CLP (1.000 búsquedas ≈ $2.000 CLP). La pregunta anónima ≈ $0,2 CLP. Con la cuota gratuita de AI Studio el costo real es $0.
+Costo medido con `gemini-3.5-flash-lite` (precio pagado, 3/12/2026, dólar a $1.030, igual que el modelo económico del informe): ~1.280 tokens de entrada y
+500–700 de salida por recomendación ≈ $1,7–2,2 CLP (1.000 búsquedas ≈ $2.000 CLP). La pregunta anónima ≈ $0,2 CLP. Con la cuota gratuita de AI Studio el costo real es $0.
 
 ## Reglas del repo
 - La API key va solo en `.env` (está en `.gitignore`). Usa `.env.example` como plantilla.

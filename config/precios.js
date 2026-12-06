@@ -9,7 +9,7 @@ export const PRECIOS_USD_POR_MILLON = {
 };
 
 // Tipo de cambio aproximado: actualizarlo antes de la presentación
-export const CLP_POR_USD = 950;
+export const CLP_POR_USD = 1030;
 
 /**
  * Calcula el costo de una consulta a partir de los tokens que informó Gemini.
