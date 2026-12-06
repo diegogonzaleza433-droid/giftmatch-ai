@@ -165,7 +165,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .anon li button:hover { color: var(--texto); border-color: var(--borde-fuerte); }
 
 /* ---------- 9. Resultados ---------- */
-.resultados { padding: 48px 0 64px; }
+.resultados { padding-top: 48px; padding-bottom: 64px; } /* solo arriba/abajo: el padding lateral viene de .contenedor */
 .resultados-cab { display: flex; flex-direction: column; gap: 4px; margin-bottom: 20px; }
 .resultados-cab h2 { font-size: 28px; line-height: 34px; letter-spacing: -.5px; font-weight: 700; }
 .mode { font-size: 14px; color: var(--texto-2); }
@@ -256,6 +256,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .desplegable > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--texto-2); cursor: pointer; }
 .desplegable > summary:hover { color: var(--texto); }
 .desplegable[open] > summary { color: var(--texto); }
+/* Flechita que indica que se puede abrir (gira al abrir) */
+.desplegable > summary::before { content: "▸"; font-size: 12px; transition: transform var(--rapido); }
+.desplegable[open] > summary::before { transform: rotate(90deg); }
+.desplegable > summary::-webkit-details-marker { display: none; }
 pre { margin: 8px 0 0; background: var(--tarjeta); border: 1px solid var(--borde); padding: 14px; border-radius: var(--r); overflow-x: auto; font: 12px/1.5 var(--mono); white-space: pre-wrap; }
 
 /* ---------- 10. Comparador Con IA vs Sin IA ---------- */
@@ -266,7 +270,7 @@ pre { margin: 8px 0 0; background: var(--tarjeta); border: 1px solid var(--borde
 .col { overflow: hidden; display: flex; flex-direction: column; }
 .col.ia { border-color: var(--borde-fuerte); }
 .col-dentro { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-.col-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.col-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; } /* en celular la píldora baja a otra línea */
 .col h4 { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -.3px; }
 .col-cab .ayuda { font-size: 13px; color: var(--texto-2); }
 .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
