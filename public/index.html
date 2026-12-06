@@ -1,195 +1,136 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CL">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giftie</title>
+<title>Giftie — El regalo exacto para tu amigo secreto</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE: festivo pero claro, una demo que se explica sola frente al profe
-   IDEA: una etiqueta de regalo: perfil arriba, sugerencias abajo, todo amarrado por el flujo de IA
-   PICTURE: el formulario y las tarjetas de regalo son la imagen; la cinta de pasos muestra la IA trabajando
-   COLOUR and TYPE: berry #8c1c3f dominante, rosado pálido de apoyo, dorado de acento; Sora + Inter
-   LAYOUT: banda de título berry, dos columnas (perfil | resultados) que se apilan en el teléfono */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#170d11);--ink:light-dark(#1d1418,#f7e9ee);--mute:light-dark(#6b5a61,#c2aab3);
---berry:#8c1c3f;--blush:light-dark(#fdeef2,#2a161d);--line:light-dark(#efd6de,#3d2530);--gold:#f5b400;
---card:light-dark(#ffffff,#1f1217);--ok:light-dark(#1d6b45,#7fd6a8)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important} /* para que "hidden" gane aunque el elemento tenga display propio */
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
-.top{background:var(--berry);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(18px,3vw,30px)}
-.top h1{font-size:clamp(30px,5vw,46px)}
-.top p{margin:8px 0 0;max-width:62ch;color:#fbdbe5}
-.aviso{list-style:none;margin:14px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.12);max-width:80ch;font-size:14px;color:#fff;display:grid;gap:4px}
-.aviso b{color:var(--gold)}
-.tag{display:inline-block;background:var(--gold);color:#2b1a00;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:12px}
-.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.panel h2{font-size:20px;margin-bottom:14px}
-label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
-label:first-of-type{margin-top:0}
-.hint{font-weight:400;color:var(--mute)}
-input[type=text],textarea{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-textarea{min-height:76px;resize:vertical}
-input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--blush);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 12px;font-size:15px}
-.chip button{border:0;background:none;color:var(--mute);font-size:18px;width:28px;height:28px;border-radius:50%;cursor:pointer}
-.row{display:flex;gap:8px}.row input{flex:1}
-.btn{font:600 16px Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--blush);color:var(--ink);padding:0 16px;min-height:44px;cursor:pointer}
-.btn.main{background:var(--berry);color:#fff;border-color:var(--berry);width:100%;margin-top:20px;font-size:17px}
-.btn.main:disabled{opacity:.6;cursor:wait}
-.budget{display:flex;align-items:baseline;justify-content:space-between}
-.budget b{font-family:Sora,sans-serif;font-size:24px;white-space:nowrap}
-input[type=range]{width:100%;accent-color:var(--berry);height:32px}
-.file{font-size:14px;color:var(--mute)}
-.thumb{margin-top:8px;max-width:120px;border-radius:10px;display:none}
-.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:18px}
-.step{border-radius:10px;padding:10px 8px;background:var(--blush);border:1px solid var(--line);font-size:13px;line-height:1.3;color:var(--mute);transition:background .3s,color .3s}
-.step b{display:block;color:var(--ink);font-size:13px}
-.step.on{background:var(--gold);color:#2b1a00;border-color:var(--gold)}.step.on b{color:#2b1a00}
-.step.done{background:var(--berry);color:#fbdbe5;border-color:var(--berry)}.step.done b{color:#fff}
-@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.step{display:flex;gap:8px}}
-@media(prefers-reduced-motion:reduce){.step{transition:none}}
-.mode{font-size:13px;color:var(--mute);margin:-6px 0 14px}
-.empty{color:var(--mute);padding:28px 4px;text-align:center}
-.read{background:var(--blush);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:15px}
-.read h3{font-size:15px;margin-bottom:6px}
-.gift{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
-.ico{width:56px;height:56px;border-radius:12px;background:var(--blush);display:grid;place-items:center}
-.ico svg{width:30px;height:30px}
-.gift h3{font-size:16px;font-family:Inter,sans-serif;font-weight:600}
-.gift p{margin:3px 0 0;font-size:14px;color:var(--mute)}
-.price{font-family:Sora,sans-serif;font-weight:700;white-space:nowrap;text-align:right}
-.score{font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
-.badge{display:inline-block;font-size:12px;font-weight:600;background:var(--gold);color:#2b1a00;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
-/* "¿Por qué este regalo?": se despliega bajo cada producto */
-.porque{margin-top:6px}.porque summary{font-size:13px;color:light-dark(var(--berry),#f3a6bd);min-height:28px}
-.porque p{background:var(--blush);border-radius:8px;padding:8px 10px;color:var(--ink)!important}
-.fb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.fb button{font:500 13px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
-.fb button.sel{background:var(--berry);color:#fff;border-color:var(--berry)}
-.combo{margin-top:18px;background:var(--berry);color:#fff;border-radius:14px;padding:16px 18px}
-.combo h3{font-size:17px}.combo .tot{font-family:Sora,sans-serif;font-size:30px;margin:6px 0 2px}
-.combo p{margin:0;color:#fbdbe5;font-size:14px}
-.card{margin-top:16px;border:2px dashed var(--gold);border-radius:14px;padding:16px 18px;font-size:15px}
-.card h3{font-size:15px;margin-bottom:6px}
-details{margin-top:16px;font-size:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
-pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font-size:12px;white-space:pre-wrap}
-.note{font-size:13px;color:var(--mute);margin-top:14px}
-.err{color:#c0392b;font-size:14px;margin-top:10px}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
-.presets button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--berry);background:none;color:var(--ink);cursor:pointer}
-.presets button.sel{background:var(--berry);color:#fff}
-/* Indicador de modo: deja claro en pantalla de dónde viene la respuesta */
-.modo-badge{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border:1px solid var(--line);border-left:6px solid var(--mute);background:var(--blush);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
-.modo-badge b{font-family:Sora,Inter,sans-serif;font-size:15px}
-.modo-badge .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
-.modo-badge.vivo{border-left-color:var(--ok)}.modo-badge.vivo .dot{background:var(--ok)}
-.modo-badge.guardada{border-left-color:var(--gold)}.modo-badge.guardada .dot{background:var(--gold)}
-.modo-badge .motivo{flex-basis:100%;color:var(--mute);font-size:13px}
-/* Quiz de perfil: una pregunta a la vez, opciones grandes para tocar en el celular */
-.link-quiz{display:block;margin-top:8px;background:none;border:0;padding:6px 0;font:600 14px Inter,sans-serif;color:light-dark(var(--berry),#f3a6bd);text-decoration:underline;cursor:pointer;text-align:left}
-.quiz-info{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:var(--blush);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}
-.quiz-info .btn{min-height:36px;font-size:14px}
-.quiz{margin-top:10px;border:2px solid var(--gold);border-radius:14px;padding:14px}
-.quiz .q-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
-.quiz .q-top .btn{min-height:36px;font-size:14px}
-.barra{height:8px;background:var(--blush);border-radius:99px;margin:10px 0 14px;overflow:hidden}
-.barra span{display:block;height:100%;background:var(--gold);transition:width .3s}
-.quiz h3{font-size:19px;margin-bottom:12px}
-.q-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media(max-width:500px){.q-ops{grid-template-columns:minmax(0,1fr)}}
-.q-ops button{font:500 15px Inter,sans-serif;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--blush);color:var(--ink);cursor:pointer;text-align:left}
-.q-ops button:hover{border-color:var(--berry)}
-/* Pregunta anónima */
-.anon{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
-.anon h3{font-size:17px;margin-bottom:4px}.anon .hint{font-size:14px;margin:0 0 10px}
-.anon ol{margin:12px 0 0;padding-left:22px}
-.anon li{margin:8px 0;font-size:15px}
-.anon li button{margin-left:6px;font:500 13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
-.anon .modo-badge{margin:12px 0 0}
-/* Comparador Con IA vs Sin IA: dos columnas que se apilan en el celular */
-.comparador{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.comparador h3{font-size:17px;margin-bottom:10px}
-.comparador .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:700px){.comparador .cols{grid-template-columns:minmax(0,1fr)}}
-.comparador .col{border-radius:10px;padding:12px 14px;background:var(--blush);border-top:5px solid var(--ok)}
-.comparador .col.sin{border-top-color:var(--mute)}
-.comparador h4{font:600 15px Sora,Inter,sans-serif;margin:0 0 6px}
-.comparador ol{margin:0;padding-left:20px;font-size:14px}.comparador li{margin:4px 0}
-/* Panel de métricas: 3 números grandes, legibles en el proyector */
-.metricas{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
-.metricas h3{font-size:17px;margin-bottom:10px}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr)}}
-.kpis div{background:var(--blush);border-radius:10px;padding:12px}
-.kpis b{display:block;font:700 26px Sora,Inter,sans-serif;color:light-dark(var(--berry),#f3a6bd)}
-.kpis span{font-size:13px;color:var(--mute)}
-.metricas .hint{font-size:13px;margin:10px 0 0}
-.comparador .diferencia{margin:12px 0 0;font-size:15px;border-left:4px solid var(--gold);padding-left:10px}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Diseño basado en Google Stitch (docs/diseno/): los tokens están en estilos.css -->
+<link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-<header class="top">
-  <span class="tag">Prueba de concepto</span>
-  <h1>Giftie</h1>
-  <p>Describe a tu amigo secreto, fija el presupuesto y la IA elige regalos del catálogo, arma la mejor combinación y escribe la tarjeta.</p>
-  <!-- Aviso de ética y transparencia: siempre visible -->
-  <ul class="aviso" aria-label="Transparencia">
-    <li><b>Catálogo ficticio:</b> productos, tiendas y precios son inventados para la demo.</li>
-    <li><b>Privacidad:</b> el servidor no guarda perfiles ni fotos; solo los envía a Gemini para responder. Tu feedback y las métricas quedan en este navegador.</li>
-    <li><b>Sin estereotipos:</b> la IA tiene instrucción de no suponer gustos por género ni edad.</li>
-  </ul>
+<!-- Header pegajoso: logo + navegación a las secciones de esta misma página -->
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="logo" href="#inicio"><span class="logo-marca" aria-hidden="true"></span>Giftie</a>
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="#inicio">Inicio</a>
+      <a href="#resultados">Resultados</a>
+      <a href="#comparador">Comparador</a>
+    </nav>
+  </div>
 </header>
 
-<main class="wrap">
-  <form class="panel" id="f">
-    <h2>Perfil del destinatario</h2>
-    <p class="hint" style="margin:-6px 0 8px;font-size:14px">Perfiles de demostración (con respuesta de IA incluida):</p>
-    <div class="presets" id="presets"></div>
-    <label for="nombre">Nombre o relación <span class="hint">(opcional)</span></label>
-    <input type="text" id="nombre" value="Compañera de trabajo">
+<main>
+  <section id="inicio" class="contenedor angosto">
+    <div class="hero">
+      <span class="pildora dorada"><span class="punto"></span>Prueba de concepto</span>
+      <h1>El regalo exacto para tu amigo secreto.</h1>
+      <p>Describe a tu amigo secreto, fija el presupuesto y la IA elige regalos del catálogo, arma la mejor combinación y escribe la tarjeta.</p>
+    </div>
 
-    <label for="nuevo">Gustos e intereses</label>
-    <div class="chips" id="chips"></div>
-    <div class="row"><input type="text" id="nuevo" placeholder="Ej: café, running, anime"><button type="button" class="btn" id="add">Agregar</button></div>
+    <!-- Perfiles de demostración: los botones los crea app.js -->
+    <div class="ejemplos">
+      <span>Perfiles de demostración (con respuesta de IA incluida):</span>
+      <div class="presets" id="presets" role="group" aria-label="Perfiles de demostración"></div>
+    </div>
 
-    <label for="desc">Cuéntale más a la IA <span class="hint">(texto libre)</span></label>
-    <textarea id="desc">Le encanta coleccionar cosas, siempre anda con su taza de café y ve todas las carreras los domingos.</textarea>
+    <form class="tarjeta formulario" id="f">
+      <!-- 1. Para quién es -->
+      <fieldset class="bloque">
+        <legend>Para quién es</legend>
+        <div class="campo">
+          <label for="nombre">Nombre o relación <span class="ayuda">(opcional)</span></label>
+          <input type="text" id="nombre" value="Compañera de trabajo" placeholder="Ej: Camila, mi hermano, compañera de trabajo">
+        </div>
+      </fieldset>
 
-    <label for="wish">Algo de su wishlist <span class="hint">(opcional)</span></label>
-    <input type="text" id="wish" value="Caja Elite de Pokémon">
-    <button type="button" class="link-quiz" id="quizLink" hidden>¿No conoces su lista de deseos? Haz el quiz (5 preguntas)</button>
-    <div class="quiz-info" id="quizInfo" hidden></div>
-    <div class="quiz" id="quiz" hidden aria-live="polite"></div>
+      <hr>
 
-    <label for="foto">Foto de un producto que quiere <span class="hint">(opcional)</span></label>
-    <input type="file" id="foto" accept="image/*" class="file">
-    <img id="thumb" class="thumb" alt="Foto subida">
+      <!-- 2. Qué le gusta: chips que se agregan y se quitan -->
+      <fieldset class="bloque">
+        <div class="bloque-cab">
+          <legend>Qué le gusta</legend>
+          <span class="ayuda">Agrega sus gustos e intereses</span>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="fila">
+          <label for="nuevo" class="sr-only">Nuevo gusto</label>
+          <input type="text" id="nuevo" placeholder="Ej: café, running, anime">
+          <button type="button" class="btn" id="add">Agregar</button>
+        </div>
+      </fieldset>
 
-    <label for="ppto">Presupuesto máximo</label>
-    <div class="budget"><span class="hint">CLP</span><b id="pptoTxt"></b></div>
-    <input type="range" id="ppto" min="5000" max="60000" step="1000" value="20000">
+      <hr>
 
-    <button class="btn main" id="go" type="submit">Recomendar regalos</button>
-    <div class="err" id="err" role="alert"></div>
+      <!-- 3. Cuéntanos más: texto libre, wishlist (o quiz) y foto -->
+      <fieldset class="bloque">
+        <legend>Cuéntanos más</legend>
+        <div class="campo">
+          <label for="desc">Descripción libre <span class="ayuda">(la IA lee el contexto)</span></label>
+          <textarea id="desc" rows="3" placeholder="Ej: cómo es su día a día, qué estilo tiene o qué prefieres evitar.">Le encanta coleccionar cosas, siempre anda con su taza de café y ve todas las carreras los domingos.</textarea>
+        </div>
+        <div class="grid-2">
+          <div class="campo">
+            <label for="wish">Algo de su wishlist <span class="ayuda">(opcional)</span></label>
+            <input type="text" id="wish" value="Caja Elite de Pokémon" placeholder="Ej: una libreta o un termo">
+            <button type="button" class="link-quiz" id="quizLink" hidden>¿No conoces su lista de deseos? Haz el quiz (5 preguntas)</button>
+            <div class="quiz-info" id="quizInfo" hidden></div>
+          </div>
+          <div class="campo">
+            <span class="etiqueta">Foto de un producto que quiere <span class="ayuda">(opcional)</span></span>
+            <!-- El input real está oculto; el label de abajo hace de botón para subir -->
+            <input type="file" id="foto" accept="image/*" class="sr-only subir-input">
+            <label for="foto" class="subir">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></svg>
+              Subir foto
+            </label>
+            <img id="thumb" class="thumb" alt="Foto subida">
+          </div>
+        </div>
+        <div class="quiz" id="quiz" hidden aria-live="polite"></div>
+      </fieldset>
 
-    <div class="anon">
-      <h3>¿Aún no sabes qué le gusta?</h3>
-      <p class="hint">La IA te sugiere 3 preguntas casuales para hacerle sin delatar que eres su amigo secreto.</p>
-      <button type="button" class="btn" id="anonBtn">Generar pregunta anónima</button>
+      <hr>
+
+      <!-- 4. Presupuesto -->
+      <fieldset class="bloque">
+        <div class="bloque-cab">
+          <legend><label for="ppto">Presupuesto máximo</label></legend>
+          <span class="monto num"><span id="pptoTxt"></span> CLP</span>
+        </div>
+        <input type="range" id="ppto" min="5000" max="60000" step="1000" value="20000">
+        <div class="marcas num"><span>$5.000</span><span>$60.000</span></div>
+      </fieldset>
+
+      <div class="acciones">
+        <p>Incluye combinación sugerida y tarjeta escrita por la IA.</p>
+        <!-- Sin íconos dentro: app.js cambia su texto a "Pensando…" -->
+        <button class="btn primario" id="go" type="submit">Recomendar regalos</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+
+    <!-- Pregunta anónima: tarjeta aparte, usa los datos del formulario -->
+    <div class="tarjeta anon">
+      <div class="anon-cab">
+        <div>
+          <h2>¿Aún no sabes qué le gusta?</h2>
+          <p class="ayuda">La IA te sugiere 3 preguntas casuales para hacerle sin delatar que eres su amigo secreto.</p>
+        </div>
+        <button type="button" class="btn chico" id="anonBtn">Generar pregunta anónima</button>
+      </div>
       <div id="anonOut" aria-live="polite"></div>
     </div>
-  </form>
+  </section>
 
-  <section class="panel" aria-live="polite">
-    <h2>Lo que hace la IA</h2>
+  <section id="resultados" class="contenedor resultados" aria-live="polite">
+    <div class="resultados-cab">
+      <h2>Lo que hace la IA</h2>
+      <p class="mode" id="mode"></p>
+    </div>
+    <!-- Cinta de 5 pasos: app.js les cambia la clase (on / done) -->
     <div class="steps" id="steps">
       <div class="step"><b>1. Input</b>Gustos, foto, presupuesto</div>
       <div class="step"><b>2. IA interpreta</b>Entiende el perfil</div>
@@ -197,12 +138,23 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
       <div class="step"><b>4. Filtro</b>Presupuesto y combinación</div>
       <div class="step"><b>5. Output</b>Regalos y tarjeta</div>
     </div>
-    <div class="mode" id="mode"></div>
-    <div id="out"><div class="empty">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
+    <div id="out"><div class="vacio">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
     <div class="metricas" id="metricas"></div>
-    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). El servidor no guarda datos personales: tu retroalimentación y las métricas se guardan solo en este navegador, y el feedback se envía a la IA en la próxima búsqueda. Las recomendaciones son sugerencias: revisa siempre que calcen con la persona.</p>
   </section>
 </main>
+
+<!-- Avisos de transparencia, privacidad y ética: siempre visibles en el pie -->
+<footer class="pie">
+  <div class="contenedor">
+    <span class="marca">Giftie · Amigo secreto sin vueltas</span>
+    <ul aria-label="Transparencia">
+      <li><b>Catálogo ficticio:</b> productos, tiendas y precios son inventados para la demo.</li>
+      <li><b>Privacidad:</b> el servidor no guarda perfiles ni fotos; solo los envía a Gemini para responder. Tu feedback y las métricas quedan en este navegador.</li>
+      <li><b>Sin estereotipos:</b> la IA tiene instrucción de no suponer gustos por género ni edad.</li>
+    </ul>
+    <p>Catálogo y precios ficticios para la demo (32 productos, sin envío). El servidor no guarda datos personales: tu retroalimentación y las métricas se guardan solo en este navegador, y el feedback se envía a la IA en la próxima búsqueda. Las recomendaciones son sugerencias: revisa siempre que calcen con la persona.</p>
+  </div>
+</footer>
 
 <!-- La lógica está en app.js (módulo ES: importa catalogo.js y perfiles-demo.js) -->
 <script type="module" src="app.js"></script>
