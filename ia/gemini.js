@@ -115,7 +115,7 @@ export const ESQUEMA_PREGUNTA = {
 };
 
 export function armarPromptPregunta(p) {
-  return `Eres GiftMatch AI, una app chilena de amigo secreto.
+  return `Eres Giftie, una app chilena de amigo secreto.
 El usuario tiene que regalarle a esta persona, pero sabe poco de sus gustos:
 - Relación: ${p.nombre || "no indicada"}
 - Lo que sabe: ${[p.tags.join(", "), p.desc].filter(Boolean).join(". ") || "casi nada"}
