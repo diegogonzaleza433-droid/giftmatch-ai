@@ -1,0 +1,403 @@
+<!DOCTYPE html><html lang="es-CL"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giftie — Encuentra el regalo exacto para tu amigo secreto</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'berry': '#8C1C3F',
+        'on-berry': '#FFFFFF',
+        'berry-hover': '#731533',
+        'berry-container': '#FFECEE',
+        'on-berry-container': '#3F0015',
+        'gold': '#F5B400',
+        'on-gold': '#261900',
+        'gold-container': '#FFEFD6',
+        'on-gold-container': '#412D00',
+        'success': '#1F6E43',
+        'on-success': '#FFFFFF',
+        'success-container': '#E8F5ED',
+        'on-success-container': '#0D3B22',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'light-primary': '#8C1C3F',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F7F7F8',
+        'light-on-surface': '#141416',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#141416',
+        'light-surface-subtle': '#F1F1F3',
+        'light-on-surface-subtle': '#52525B',
+        'light-outline': '#E4E4E7',
+        'light-outline-strong': '#D4D4D8',
+        'light-muted': '#71717A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    input[type="range"].giftie-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #E4E4E7;
+      outline: none;
+    }
+    input[type="range"].giftie-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #8C1C3F;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 22, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"].giftie-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #8C1C3F;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 22, 0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- App Shell Header -->
+    <header class="bg-light-surface-card border-b border-light-outline sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="Inicio.html" class="inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry">
+          <span class="w-7 h-7 rounded bg-berry flex items-center justify-center relative" aria-hidden="true">
+            <span class="w-3 h-3 border-2 border-on-berry rounded-sm"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-gold absolute -top-0.5 -right-0.5"></span>
+          </span>
+          <span class="font-headline text-headline-md text-light-on-surface tracking-tight" data-design-text-token="headline-md">Giftie</span>
+        </a>
+
+        <nav aria-label="Navegación principal" class="flex items-center gap-4 sm:gap-6">
+          <a href="Inicio.html" class="font-label text-label-lg text-berry border-b-2 border-berry py-5" data-design-text-token="label-lg">Inicio</a>
+          <a href="../resultados/Resultados.html" class="font-label text-label-lg text-light-on-surface-subtle hover:text-light-on-surface py-5 transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Resultados</a>
+          <a href="../comparador/Comparador.html" class="font-label text-label-lg text-light-on-surface-subtle hover:text-light-on-surface py-5 transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Comparador</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 py-12 sm:py-16 px-4 sm:px-8">
+      <div class="max-w-3xl mx-auto flex flex-col gap-10">
+        <!-- Hero -->
+        <section class="text-center flex flex-col items-center gap-4">
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance max-w-2xl" data-design-text-token="display-lg">
+            El regalo exacto para tu amigo secreto.
+          </h1>
+          <p class="font-body text-body-lg text-light-on-surface-subtle text-pretty max-w-xl" data-design-text-token="body-lg">
+            Cuéntanos cómo es la persona, fija tu presupuesto en CLP y recibe una selección pensada para acertar a la primera.
+          </p>
+        </section>
+
+        <!-- Form Card -->
+        <section aria-label="Formulario de amigo secreto" class="flex flex-col gap-4">
+          <!-- Discreet Example Profiles Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+            <span class="font-label text-label-sm text-light-muted" data-design-text-token="label-sm">Probar con un perfil de ejemplo:</span>
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Perfiles de ejemplo">
+              <button type="button" data-component-id="chip-action-active" data-component-type="chip" data-component-variant="action-active" data-profile="camila" class="profile-preset inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-berry-container text-on-berry-container border border-berry transition-colors duration-state-change ease-state-change">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Camila · Oficina</span>
+              </button>
+              <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" data-profile="matias" class="profile-preset inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Matías · Hermano</span>
+              </button>
+              <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" data-profile="sofia" class="profile-preset inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Sofía · Amiga</span>
+              </button>
+            </div>
+          </div>
+
+          <form action="../resultados/Resultados.html" method="get" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-card border border-light-outline rounded-lg p-6 sm:p-8 shadow-sm flex flex-col gap-8">
+            <!-- Section 1: Para quién es -->
+            <fieldset class="flex flex-col gap-4">
+              <legend class="font-title text-title-md text-light-on-surface-card mb-1" data-design-text-token="title-md">Para quién es</legend>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nombre o apodo</span>
+                  <input id="recipient-name" type="text" value="Camila" placeholder="Ej. Camila" class="w-full px-3.5 py-2.5 rounded bg-light-surface-card border border-light-outline text-body-md text-light-on-surface placeholder:text-light-muted focus:border-berry focus:ring-1 focus:ring-berry focus:outline-none transition-colors duration-state-change ease-state-change">
+                </label>
+
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Relación</span>
+                  <select id="recipient-relation" class="w-full px-3.5 py-2.5 rounded bg-light-surface-card border border-light-outline text-body-md text-light-on-surface focus:border-berry focus:ring-1 focus:ring-berry focus:outline-none transition-colors duration-state-change ease-state-change">
+                    <option value="Compañera de trabajo" selected>Compañera de trabajo</option>
+                    <option value="Amigo o amiga">Amigo o amiga</option>
+                    <option value="Hermano o hermana">Hermano o hermana</option>
+                    <option value="Pareja">Pareja</option>
+                    <option value="Familiar">Familiar</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+
+            <hr class="border-light-outline">
+
+            <!-- Section 2: Qué le gusta -->
+            <fieldset class="flex flex-col gap-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <legend class="font-title text-title-md text-light-on-surface-card" data-design-text-token="title-md">Qué le gusta</legend>
+                <span class="font-label text-label-sm text-light-muted" data-design-text-token="label-sm">Elige las etiquetas que más calcen</span>
+              </div>
+              <div id="taste-tags" class="flex flex-wrap gap-2">
+                <button type="button" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-berry-container text-on-berry-container border border-berry transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Café de especialidad</span>
+                </button>
+                <button type="button" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-berry-container text-on-berry-container border border-berry transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Cerámica</span>
+                </button>
+                <button type="button" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-berry-container text-on-berry-container border border-berry transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Plantas</span>
+                </button>
+                <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Lectura</span>
+                </button>
+                <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Cocina</span>
+                </button>
+                <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Papelería</span>
+                </button>
+                <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Trekking</span>
+                </button>
+                <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Música</span>
+                </button>
+                <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Diseño</span>
+                </button>
+              </div>
+            </fieldset>
+
+            <hr class="border-light-outline">
+
+            <!-- Section 3: Cuéntanos más -->
+            <fieldset class="flex flex-col gap-4">
+              <legend class="font-title text-title-md text-light-on-surface-card mb-1" data-design-text-token="title-md">Cuéntanos más</legend>
+
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Descripción libre</span>
+                <textarea id="recipient-bio" rows="3" placeholder="Ej. Cómo es su día a día, qué estilo tiene o qué prefieres evitar." class="w-full px-3.5 py-2.5 rounded bg-light-surface-card border border-light-outline text-body-md text-light-on-surface placeholder:text-light-muted focus:border-berry focus:ring-1 focus:ring-berry focus:outline-none transition-colors duration-state-change ease-state-change">Diseñadora UX, toma café filtrado todas las mañanas y tiene su escritorio lleno de plantas. No le gustan los perfumes ni la ropa.</textarea>
+              </label>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Algo de su wishlist <span class="text-light-muted font-normal">(opcional)</span></span>
+                  <input id="recipient-wishlist" type="text" value="Una taza bonita o algo para el escritorio" placeholder="Ej. Una libreta o termo" class="w-full px-3.5 py-2.5 rounded bg-light-surface-card border border-light-outline text-body-md text-light-on-surface placeholder:text-light-muted focus:border-berry focus:ring-1 focus:ring-berry focus:outline-none transition-colors duration-state-change ease-state-change">
+                </label>
+
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Foto de referencia <span class="text-light-muted font-normal">(opcional)</span></span>
+                  <label class="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded bg-light-surface-subtle border border-dashed border-light-outline-strong text-light-on-surface-subtle hover:border-berry hover:text-light-on-surface cursor-pointer transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_photo_alternate</span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Subir imagen de su estilo</span>
+                    <input type="file" accept="image/*" class="sr-only">
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+
+            <hr class="border-light-outline">
+
+            <!-- Section 4: Presupuesto -->
+            <fieldset class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-4">
+                <legend class="font-title text-title-md text-light-on-surface-card" data-design-text-token="title-md">Presupuesto</legend>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-light-surface-subtle border border-light-outline">
+                  <span id="budget-display" class="font-label text-label-lg text-berry tabular-nums" data-design-text-token="label-lg">$25.000 CLP</span>
+                </div>
+              </div>
+              <div class="flex flex-col gap-2 pt-1">
+                <input id="budget-slider" type="range" min="5000" max="60000" step="1000" value="25000" aria-label="Presupuesto máximo en pesos chilenos" class="w-full giftie-slider">
+                <div class="flex items-center justify-between text-light-muted font-label text-label-sm tabular-nums">
+                  <span data-design-text-token="label-sm">$5.000</span>
+                  <span data-design-text-token="label-sm">$30.000</span>
+                  <span data-design-text-token="label-sm">$60.000</span>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Primary Action -->
+            <div class="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <p class="font-label text-label-sm text-light-muted" data-design-text-token="label-sm">
+                Incluye combinación sugerida y tarjeta lista para imprimir.
+              </p>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-berry text-on-berry hover:bg-berry-hover active:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Recomendar regalos</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <!-- App Shell Footer -->
+    <footer class="border-t border-light-outline bg-light-surface-card py-6 px-4 sm:px-8">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-light-muted">
+        <span class="font-label text-label-sm text-light-on-surface-subtle shrink-0" data-design-text-token="label-sm">Giftie · Amigo secreto sin vueltas</span>
+        <p class="font-label text-label-sm text-light-muted text-pretty" data-design-text-token="label-sm">
+          Privacidad: no almacenamos datos personales ni fotos. Catálogo ficticio con precios referenciales en CLP. Uso responsable de IA: las recomendaciones son orientativas.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const slider = document.getElementById('budget-slider');
+    const budgetDisplay = document.getElementById('budget-display');
+    const formatCLP = (val) => '$' + Number(val).toLocaleString('es-CL') + ' CLP';
+
+    slider.addEventListener('input', (e) => {
+      budgetDisplay.textContent = formatCLP(e.target.value);
+    });
+
+    const toggleChip = (btn, active) => {
+      btn.setAttribute('aria-pressed', String(active));
+      const label = btn.querySelector('span:last-child').textContent;
+      if (active) {
+        btn.className = 'taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-berry-container text-on-berry-container border border-berry transition-colors duration-state-change ease-state-change';
+        btn.innerHTML = `<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span><span class="font-label text-label-md" data-design-text-token="label-md">${label}</span>`;
+      } else {
+        btn.className = 'taste-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change';
+        btn.innerHTML = `<span class="font-label text-label-md" data-design-text-token="label-md">${label}</span>`;
+      }
+    };
+
+    document.querySelectorAll('.taste-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isPressed = btn.getAttribute('aria-pressed') === 'true';
+        toggleChip(btn, !isPressed);
+      });
+    });
+
+    const presets = {
+      camila: {
+        name: 'Camila',
+        relation: 'Compañera de trabajo',
+        tags: ['Café de especialidad', 'Cerámica', 'Plantas'],
+        bio: 'Diseñadora UX, toma café filtrado todas las mañanas y tiene su escritorio lleno de plantas. No le gustan los perfumes ni la ropa.',
+        wishlist: 'Una taza bonita o algo para el escritorio',
+        budget: 25000
+      },
+      matias: {
+        name: 'Matías',
+        relation: 'Hermano o hermana',
+        tags: ['Cocina', 'Trekking', 'Música'],
+        bio: 'Le gusta cocinar los fines de semana, salir al cerro los sábados temprano y escuchar discos antiguos.',
+        wishlist: 'Algo útil para salidas al aire libre',
+        budget: 30000
+      },
+      sofia: {
+        name: 'Sofía',
+        relation: 'Amigo o amiga',
+        tags: ['Lectura', 'Papelería', 'Café de especialidad'],
+        bio: 'Lee cuentos cortos en el metro, anota todo en libretas y prefiere regalos simples y bien hechos.',
+        wishlist: 'Una buena libreta o un libro corto',
+        budget: 18000
+      }
+    };
+
+    document.querySelectorAll('.profile-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const data = presets[btn.dataset.profile];
+        if (!data) return;
+
+        document.querySelectorAll('.profile-preset').forEach((b) => {
+          b.className = 'profile-preset inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-card text-light-on-surface-subtle border border-light-outline hover:border-light-outline-strong hover:text-light-on-surface transition-colors duration-state-change ease-state-change';
+        });
+        btn.className = 'profile-preset inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-berry-container text-on-berry-container border border-berry transition-colors duration-state-change ease-state-change';
+
+        document.getElementById('recipient-name').value = data.name;
+        document.getElementById('recipient-relation').value = data.relation;
+        document.getElementById('recipient-bio').value = data.bio;
+        document.getElementById('recipient-wishlist').value = data.wishlist;
+        slider.value = data.budget;
+        budgetDisplay.textContent = formatCLP(data.budget);
+
+        document.querySelectorAll('.taste-chip').forEach((chip) => {
+          const text = chip.querySelector('span:last-child').textContent;
+          toggleChip(chip, data.tags.includes(text));
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
