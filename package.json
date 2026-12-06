@@ -1,5 +1,5 @@
 {
-  "name": "giftmatch-ai",
+  "name": "giftie",
   "version": "1.0.0",
   "description": "App de amigo secreto con IA (Gemini): recomienda regalos según el perfil y el presupuesto.",
   "type": "module",

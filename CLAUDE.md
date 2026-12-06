@@ -1,4 +1,4 @@
-# GiftMatch AI — reglas del proyecto
+# Giftie — reglas del proyecto
 
 Trabajo final de Introducción a la IA (UAI, Chile). App de amigo secreto: el usuario describe a su
 amigo secreto y fija un presupuesto; la IA (Gemini) recomienda regalos de un catálogo ficticio,
@@ -9,7 +9,7 @@ arma la mejor combinación y escribe la tarjeta.
 ## Reglas (obligatorias)
 - La API key NUNCA va en el frontend, en el código ni en un commit; solo en `.env` (ya está en `.gitignore`).
 - No borrar ni modificar `prototipo/index.html`: es la versión original de referencia.
-- Nada de marca, logo ni colores de Falabella. La marca es **GiftMatch AI**.
+- Nada de marca, logo ni colores de Falabella. La marca es **Giftie** (antes se llamaba GiftMatch AI; `prototipo/` y `docs/` conservan el nombre antiguo como registro histórico).
 - Código simple y comentado en español: el equipo lo tiene que poder explicar en la presentación.
 - No agregar funciones nuevas sin que se pidan (quiz, pregunta anónima, comparador y landing van en prompts posteriores).
 - Un commit por etapa, con mensajes claros en español. **No hacer push** hasta que el equipo lo pida.

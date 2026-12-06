@@ -56,7 +56,7 @@ export function armarPrompt(p) {
   const buenos = nombres(p.feedback.buenos) || "nada aún";
   const malos = nombres(p.feedback.malos) || "nada aún";
 
-  return `Eres el motor de recomendación de GiftMatch AI, una app chilena de amigo secreto.
+  return `Eres el motor de recomendación de Giftie, una app chilena de amigo secreto.
 Perfil del destinatario:
 - Relación: ${p.nombre || "no indicada"}
 - Intereses: ${p.tags.join(", ") || "no indicados"}

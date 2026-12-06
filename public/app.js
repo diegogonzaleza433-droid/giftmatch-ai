@@ -1,4 +1,4 @@
-// Frontend de GiftMatch AI.
+// Frontend de Giftie.
 // Es el mismo código del prototipo; lo único que cambió es askAI():
 // antes llamaba a Claude dentro del artefacto, ahora le pide al NUESTRO servidor (/api/recomendar),
 // y el servidor llama a Gemini. La API key nunca pasa por aquí.

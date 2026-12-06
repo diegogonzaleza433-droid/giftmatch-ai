@@ -1,4 +1,4 @@
-// Servidor de GiftMatch AI (Node.js + Express).
+// Servidor de Giftie (Node.js + Express).
 // 1) Sirve el frontend (carpeta public/).
 // 2) Expone la API: el navegador le pide recomendaciones al servidor, y el servidor a Gemini.
 //    Así la API key queda escondida en el servidor y nunca llega al navegador.
@@ -92,7 +92,7 @@ app.listen(PUERTO, (error) => {
       : `No se pudo iniciar el servidor: ${error.message}`);
     process.exit(1);
   }
-  console.log(`GiftMatch AI corriendo en http://localhost:${PUERTO}`);
+  console.log(`Giftie corriendo en http://localhost:${PUERTO}`);
   console.log(hayKey()
     ? `IA en vivo con ${modeloActual()}`
     : "Sin GEMINI_API_KEY: la app funcionará con IA guardada y plan B");

@@ -1,4 +1,4 @@
-# GiftMatch AI
+# Giftie
 
 App de amigo secreto con IA: describes a tu amigo secreto, fijas el presupuesto y la IA recomienda regalos, arma la mejor combinación y escribe la tarjeta.
 
@@ -24,7 +24,7 @@ Trabajo final del ramo **Introducción a la Inteligencia Artificial** (UAI, 2026
 
 2. **Abre la carpeta del proyecto** en PowerShell (o en la terminal de VS Code):
    ```powershell
-   cd C:\proyectos\giftmatch-ai
+   cd C:\proyectos\giftie
    ```
 
 3. **Instala las dependencias** (solo la primera vez):
