@@ -75,6 +75,19 @@ Cuando no se usa la IA en vivo, la pantalla dice por qué (sin key, límite de u
 4. **Filtro y combinación:** el navegador separa lo que cabe en el presupuesto y busca la mejor combinación (fuerza bruta).
 5. **Output y feedback:** regalos, combinación y tarjeta; «Me sirve / No me sirve» se guarda y se envía a la IA en la próxima búsqueda.
 
+## Funciones para la evaluación
+| Función | Rúbrica | Llamadas extra a Gemini |
+|---|---|---|
+| **Con IA vs Sin IA**: mismo perfil, IA y plan B lado a lado con una frase de diferencia | Propuesta de valor | 0 |
+| **Métricas**: búsquedas, % «Me sirve», tokens y costo en USD/CLP (`config/precios.js`) | Viabilidad económica | 0 |
+| **¿Por qué este regalo?**: explicación de la IA en cada producto | Valor y transparencia | 0 (va en la misma respuesta) |
+| **Quiz de perfil**: 5 preguntas si no hay lista de deseos | Flujo input → output | 0 (las respuestas viajan en la misma consulta) |
+| **Pregunta anónima**: 3 preguntas neutrales para hacerle al amigo secreto | Problema y privacidad | 1 por clic |
+| **Ética**: reglas anti-estereotipos en el prompt y avisos visibles | Riesgos y ética | 0 |
+
+Costo medido con `gemini-3.5-flash-lite` (precio pagado, 3/12/2026, dólar a $950): ~1.280 tokens de entrada y
+500–700 de salida por recomendación ≈ $1,5–2 CLP (1.000 búsquedas ≈ $2.000 CLP). La pregunta anónima ≈ $0,2 CLP. Con la cuota gratuita de AI Studio el costo real es $0.
+
 ## Reglas del repo
 - La API key va solo en `.env` (está en `.gitignore`). Usa `.env.example` como plantilla.
 - Si una key se sube por error: bórrala en AI Studio y genera otra.
@@ -82,10 +95,11 @@ Cuando no se usa la IA en vivo, la pantalla dice por qué (sin key, límite de u
 - Más reglas en `CLAUDE.md`.
 
 ## Estructura
-- `server.js` — servidor Express: sirve `public/` y expone `/api/estado` y `/api/recomendar`
-- `ia/gemini.js` — prompt + llamada a Gemini (esquema JSON e imagen)
+- `server.js` — servidor Express: sirve `public/` y expone `/api/estado`, `/api/recomendar` y `/api/pregunta-anonima`
+- `ia/gemini.js` — prompts (con reglas de ética) + llamada a Gemini (esquema JSON, imagen y tokens usados)
 - `ia/validar.js` — validación de la respuesta de Gemini
-- `public/` — frontend (`index.html`, `app.js`, `catalogo.js`, `perfiles-demo.js`)
+- `config/precios.js` — precios de Gemini y dólar para el panel de métricas
+- `public/` — frontend (`index.html`, `app.js`, `catalogo.js`, `perfiles-demo.js`, `quiz.js`)
 - `scripts/probar-perfiles.js` — prueba de los 6 perfiles (`npm run probar`)
 - `prototipo/` — prototipo original (artefacto de Claude), se mantiene como referencia
 - `docs/` — prompts y referencias del proyecto

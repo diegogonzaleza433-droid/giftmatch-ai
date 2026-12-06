@@ -6,8 +6,9 @@ import dotenv from "dotenv";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pedirAGemini, hayKey, modeloActual } from "./ia/gemini.js";
-import { validarRespuesta, RespuestaInvalida } from "./ia/validar.js";
+import { pedirAGemini, pedirPregunta, hayKey, modeloActual } from "./ia/gemini.js";
+import { validarRespuesta, validarPreguntas, RespuestaInvalida } from "./ia/validar.js";
+import { calcularCosto } from "./config/precios.js";
 
 dotenv.config({ quiet: true }); // carga las variables de .env en process.env
 
@@ -43,6 +44,10 @@ function leerPerfil(body = {}) {
     ppto,
     feedback: { buenos: ids(body.feedback?.buenos), malos: ids(body.feedback?.malos) },
     imagen,
+    // Respuestas del quiz de perfil (opcional): máximo 5 pares pregunta/respuesta
+    quiz: Array.isArray(body.quiz)
+      ? body.quiz.slice(0, 5).map((x) => ({ pregunta: texto(x?.pregunta, 120), respuesta: texto(x?.respuesta, 120) })).filter((x) => x.respuesta)
+      : [],
   };
 }
 
@@ -56,13 +61,32 @@ app.post("/api/recomendar", async (req, res) => {
   }
 
   try {
-    const texto = await pedirAGemini(perfil);
+    const { texto, uso } = await pedirAGemini(perfil);
     const resultado = validarRespuesta(texto, perfil.ppto);
-    res.json({ modo: "ia-en-vivo", modelo: modeloActual(), resultado });
+    // uso = tokens de esta consulta; costo = estimación con los precios de config/precios.js
+    res.json({ modo: "ia-en-vivo", modelo: modeloActual(), resultado, uso, costo: calcularCosto(modeloActual(), uso) });
   } catch (error) {
     // Traducimos el error a algo que el frontend pueda mostrar en pantalla
     const { status, codigo, mensaje } = clasificarError(error);
     console.error(`[api/recomendar] ${codigo}:`, error.message);
+    res.status(status).json({ error: codigo, mensaje });
+  }
+});
+
+// Pregunta anónima: 1 llamada a Gemini por clic, sin reintentos desde el navegador
+app.post("/api/pregunta-anonima", async (req, res) => {
+  const perfil = leerPerfil(req.body);
+  if (!perfil) return res.status(400).json({ error: "perfil_invalido", mensaje: "Falta un presupuesto válido." });
+  if (!hayKey()) {
+    return res.status(503).json({ error: "sin_key", mensaje: "El servidor no tiene GEMINI_API_KEY configurada." });
+  }
+  try {
+    const { texto, uso } = await pedirPregunta(perfil);
+    const preguntas = validarPreguntas(texto);
+    res.json({ modo: "ia-en-vivo", modelo: modeloActual(), preguntas, uso, costo: calcularCosto(modeloActual(), uso) });
+  } catch (error) {
+    const { status, codigo, mensaje } = clasificarError(error);
+    console.error(`[api/pregunta-anonima] ${codigo}:`, error.message);
     res.status(status).json({ error: codigo, mensaje });
   }
 });

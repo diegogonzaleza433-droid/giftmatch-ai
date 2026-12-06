@@ -18,11 +18,14 @@
 --card:light-dark(#ffffff,#1f1217);--ok:light-dark(#1d6b45,#7fd6a8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important} /* para que "hidden" gane aunque el elemento tenga display propio */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
 .top{background:var(--berry);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(18px,3vw,30px)}
 .top h1{font-size:clamp(30px,5vw,46px)}
 .top p{margin:8px 0 0;max-width:62ch;color:#fbdbe5}
+.aviso{list-style:none;margin:14px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.12);max-width:80ch;font-size:14px;color:#fff;display:grid;gap:4px}
+.aviso b{color:var(--gold)}
 .tag{display:inline-block;background:var(--gold);color:#2b1a00;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:12px}
 .wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
@@ -65,6 +68,9 @@ input[type=range]{width:100%;accent-color:var(--berry);height:32px}
 .price{font-family:Sora,sans-serif;font-weight:700;white-space:nowrap;text-align:right}
 .score{font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
 .badge{display:inline-block;font-size:12px;font-weight:600;background:var(--gold);color:#2b1a00;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+/* "¿Por qué este regalo?": se despliega bajo cada producto */
+.porque{margin-top:6px}.porque summary{font-size:13px;color:light-dark(var(--berry),#f3a6bd);min-height:28px}
+.porque p{background:var(--blush);border-radius:8px;padding:8px 10px;color:var(--ink)!important}
 .fb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .fb button{font:500 13px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
 .fb button.sel{background:var(--berry);color:#fff;border-color:var(--berry)}
@@ -87,6 +93,46 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 .modo-badge.vivo{border-left-color:var(--ok)}.modo-badge.vivo .dot{background:var(--ok)}
 .modo-badge.guardada{border-left-color:var(--gold)}.modo-badge.guardada .dot{background:var(--gold)}
 .modo-badge .motivo{flex-basis:100%;color:var(--mute);font-size:13px}
+/* Quiz de perfil: una pregunta a la vez, opciones grandes para tocar en el celular */
+.link-quiz{display:block;margin-top:8px;background:none;border:0;padding:6px 0;font:600 14px Inter,sans-serif;color:light-dark(var(--berry),#f3a6bd);text-decoration:underline;cursor:pointer;text-align:left}
+.quiz-info{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:var(--blush);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}
+.quiz-info .btn{min-height:36px;font-size:14px}
+.quiz{margin-top:10px;border:2px solid var(--gold);border-radius:14px;padding:14px}
+.quiz .q-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.quiz .q-top .btn{min-height:36px;font-size:14px}
+.barra{height:8px;background:var(--blush);border-radius:99px;margin:10px 0 14px;overflow:hidden}
+.barra span{display:block;height:100%;background:var(--gold);transition:width .3s}
+.quiz h3{font-size:19px;margin-bottom:12px}
+.q-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:500px){.q-ops{grid-template-columns:minmax(0,1fr)}}
+.q-ops button{font:500 15px Inter,sans-serif;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--blush);color:var(--ink);cursor:pointer;text-align:left}
+.q-ops button:hover{border-color:var(--berry)}
+/* Pregunta anónima */
+.anon{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.anon h3{font-size:17px;margin-bottom:4px}.anon .hint{font-size:14px;margin:0 0 10px}
+.anon ol{margin:12px 0 0;padding-left:22px}
+.anon li{margin:8px 0;font-size:15px}
+.anon li button{margin-left:6px;font:500 13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.anon .modo-badge{margin:12px 0 0}
+/* Comparador Con IA vs Sin IA: dos columnas que se apilan en el celular */
+.comparador{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.comparador h3{font-size:17px;margin-bottom:10px}
+.comparador .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.comparador .cols{grid-template-columns:minmax(0,1fr)}}
+.comparador .col{border-radius:10px;padding:12px 14px;background:var(--blush);border-top:5px solid var(--ok)}
+.comparador .col.sin{border-top-color:var(--mute)}
+.comparador h4{font:600 15px Sora,Inter,sans-serif;margin:0 0 6px}
+.comparador ol{margin:0;padding-left:20px;font-size:14px}.comparador li{margin:4px 0}
+/* Panel de métricas: 3 números grandes, legibles en el proyector */
+.metricas{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.metricas h3{font-size:17px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpis div{background:var(--blush);border-radius:10px;padding:12px}
+.kpis b{display:block;font:700 26px Sora,Inter,sans-serif;color:light-dark(var(--berry),#f3a6bd)}
+.kpis span{font-size:13px;color:var(--mute)}
+.metricas .hint{font-size:13px;margin:10px 0 0}
+.comparador .diferencia{margin:12px 0 0;font-size:15px;border-left:4px solid var(--gold);padding-left:10px}
 </style>
 </head>
 <body>
@@ -94,6 +140,12 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
   <span class="tag">Prueba de concepto</span>
   <h1>Giftie</h1>
   <p>Describe a tu amigo secreto, fija el presupuesto y la IA elige regalos del catálogo, arma la mejor combinación y escribe la tarjeta.</p>
+  <!-- Aviso de ética y transparencia: siempre visible -->
+  <ul class="aviso" aria-label="Transparencia">
+    <li><b>Catálogo ficticio:</b> productos, tiendas y precios son inventados para la demo.</li>
+    <li><b>Privacidad:</b> el servidor no guarda perfiles ni fotos; solo los envía a Gemini para responder. Tu feedback y las métricas quedan en este navegador.</li>
+    <li><b>Sin estereotipos:</b> la IA tiene instrucción de no suponer gustos por género ni edad.</li>
+  </ul>
 </header>
 
 <main class="wrap">
@@ -113,6 +165,9 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 
     <label for="wish">Algo de su wishlist <span class="hint">(opcional)</span></label>
     <input type="text" id="wish" value="Caja Elite de Pokémon">
+    <button type="button" class="link-quiz" id="quizLink" hidden>¿No conoces su lista de deseos? Haz el quiz (5 preguntas)</button>
+    <div class="quiz-info" id="quizInfo" hidden></div>
+    <div class="quiz" id="quiz" hidden aria-live="polite"></div>
 
     <label for="foto">Foto de un producto que quiere <span class="hint">(opcional)</span></label>
     <input type="file" id="foto" accept="image/*" class="file">
@@ -124,6 +179,13 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
 
     <button class="btn main" id="go" type="submit">Recomendar regalos</button>
     <div class="err" id="err" role="alert"></div>
+
+    <div class="anon">
+      <h3>¿Aún no sabes qué le gusta?</h3>
+      <p class="hint">La IA te sugiere 3 preguntas casuales para hacerle sin delatar que eres su amigo secreto.</p>
+      <button type="button" class="btn" id="anonBtn">Generar pregunta anónima</button>
+      <div id="anonOut" aria-live="polite"></div>
+    </div>
   </form>
 
   <section class="panel" aria-live="polite">
@@ -137,7 +199,8 @@ pre{background:var(--blush);padding:12px;border-radius:10px;overflow-x:auto;font
     </div>
     <div class="mode" id="mode"></div>
     <div id="out"><div class="empty">Presiona «Recomendar regalos» para ver la IA en acción. El ejemplo ya viene cargado.</div></div>
-    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). Tu retroalimentación se guarda en este navegador y se envía a la IA en la próxima búsqueda.</p>
+    <div class="metricas" id="metricas"></div>
+    <p class="note">Catálogo y precios ficticios para la demo (32 productos, sin envío). El servidor no guarda datos personales: tu retroalimentación y las métricas se guardan solo en este navegador, y el feedback se envía a la IA en la próxima búsqueda. Las recomendaciones son sugerencias: revisa siempre que calcen con la persona.</p>
   </section>
 </main>
 

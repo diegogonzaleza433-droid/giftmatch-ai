@@ -4,10 +4,12 @@
 // y el servidor llama a Gemini. La API key nunca pasa por aquí.
 import { CATALOGO as CAT, porId as byId } from "./catalogo.js";
 import { PRESETS, keyOf } from "./perfiles-demo.js";
+import { PREGUNTAS } from "./quiz.js";
 
 const $ = (id) => document.getElementById(id);
 const clp = (n) => "$" + n.toLocaleString("es-CL");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const primeraMin = (s) => s.charAt(0).toLowerCase() + s.slice(1); // "Formato A5" → "formato A5"
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/formula ?1/g, "f1");
 
 // Íconos SVG simples según la categoría del producto
@@ -46,12 +48,50 @@ $("presets").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const p = PRESETS[+b.dataset.i];
   $("nombre").value = p.nombre; tags = [...p.tags]; drawChips(); $("desc").value = p.desc; $("wish").value = p.wish; $("ppto").value = p.ppto; showP();
+  quiz = null; drawQuizInfo(); verLinkQuiz(); // un perfil demo reemplaza al quiz
   [...$("presets").children].forEach((x) => x.classList.toggle("sel", x === b));
   $("f").requestSubmit();
 };
 $("foto").onchange = (e) => {
   img = e.target.files[0] || null; const t = $("thumb");
   if (img) { t.src = URL.createObjectURL(img); t.style.display = "block"; } else t.style.display = "none";
+};
+
+// ---------- Quiz de perfil (0 llamadas extra: las respuestas viajan en la misma consulta) ----------
+let quiz = null;            // respuestas finales: [{ pregunta, respuesta, etiquetas }]
+let qPaso = 0, qResp = [];  // avance mientras se responde
+
+// El enlace al quiz solo aparece si NO hay lista de deseos
+const verLinkQuiz = () => { $("quizLink").hidden = Boolean($("wish").value.trim()); };
+$("wish").oninput = verLinkQuiz; verLinkQuiz();
+
+const drawQuizInfo = () => {
+  $("quizInfo").hidden = !quiz;
+  if (quiz) $("quizInfo").innerHTML = `<span>Usando tus ${quiz.length} respuestas del quiz</span><button type="button" class="btn" id="quitarQuiz">Quitar</button>`;
+};
+$("quizInfo").onclick = (e) => { if (e.target.id === "quitarQuiz") { quiz = null; drawQuizInfo(); } };
+
+function drawQuiz() {
+  const q = PREGUNTAS[qPaso];
+  $("quiz").innerHTML = `<div class="q-top"><b>Pregunta ${qPaso + 1} de ${PREGUNTAS.length}</b><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+    <div class="barra"><span style="width:${(qPaso / PREGUNTAS.length) * 100}%"></span></div>
+    <h3>${esc(q.q)}</h3>
+    <div class="q-ops">${q.ops.map((o, i) => `<button type="button" data-op="${i}">${esc(o.t)}</button>`).join("")}</div>`;
+  $("quiz").querySelector("[data-op]").focus();
+}
+$("quizLink").onclick = () => { qPaso = 0; qResp = []; $("quiz").hidden = false; drawQuiz(); };
+$("quiz").onclick = (e) => {
+  if (e.target.closest("[data-cerrar]")) { $("quiz").hidden = true; return; }
+  const b = e.target.closest("[data-op]"); if (!b) return;
+  const q = PREGUNTAS[qPaso], o = q.ops[+b.dataset.op];
+  qResp.push({ pregunta: q.q, respuesta: o.t, etiquetas: o.g });
+  qPaso++;
+  if (qPaso < PREGUNTAS.length) return drawQuiz();
+  // Terminó: el quiz reemplaza gustos y descripción, y se pide la recomendación al tiro
+  quiz = qResp; $("quiz").hidden = true;
+  tags = []; drawChips(); $("desc").value = "";
+  [...$("presets").children].forEach((x) => x.classList.remove("sel"));
+  drawQuizInfo(); $("f").requestSubmit();
 };
 
 // Cinta de 5 pasos
@@ -95,10 +135,12 @@ fetch("/api/estado")
 
 // ---------- Plan B sin IA: coincidencia simple de palabras clave (programación tradicional) ----------
 function offline(p) {
-  const words = norm([...p.tags, p.desc, p.wish].join(" ")).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const delQuiz = (p.quiz || []).flatMap((x) => x.etiquetas); // sin IA, el quiz solo aporta sus etiquetas fijas
+  const words = norm([...p.tags, ...delQuiz, p.desc, p.wish].join(" ")).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
   const recs = CAT.map((c) => {
     const hits = c.g.filter((g) => words.some((w) => w === g || (w.length > 3 && g.startsWith(w))));
-    return { id: c.id, puntaje: Math.min(95, hits.length * 30), razon: hits.length ? "Coincide con: " + hits.join(", ") : "", alternativa_wishlist: false };
+    // "etiquetas" guarda qué palabras cruzó: lo usa el comparador para explicar la diferencia
+    return { id: c.id, puntaje: Math.min(95, hits.length * 30), razon: hits.length ? "Coincide con: " + hits.join(", ") : "", alternativa_wishlist: false, etiquetas: hits };
   }).filter((r) => r.puntaje > 0).sort((a, b) => b.puntaje - a.puntaje).slice(0, 8);
   return { interpretacion: { resumen: "Sin IA: solo se buscaron palabras exactas en las etiquetas del catálogo. No entiende contexto ni fotos.", intereses: p.tags, evitar: [] }, recomendaciones: recs, tarjeta: "¡Feliz amigo secreto! Espero que te guste este regalo." };
 }
@@ -124,7 +166,10 @@ async function askAI(p) {
   const resp = await fetch("/api/recomendar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nombre: p.nombre, tags: p.tags, desc: p.desc, wish: p.wish, ppto: p.ppto, feedback: { buenos, malos }, imagen }),
+    body: JSON.stringify({
+      nombre: p.nombre, tags: p.tags, desc: p.desc, wish: p.wish, ppto: p.ppto, feedback: { buenos, malos }, imagen,
+      quiz: (p.quiz || []).map(({ pregunta, respuesta }) => ({ pregunta, respuesta })), // a Gemini van las frases, no las etiquetas
+    }),
     signal: AbortSignal.timeout(25000), // si el servidor no contesta en 25 s, usamos el respaldo
   });
   const data = await resp.json().catch(() => ({}));
@@ -133,8 +178,43 @@ async function askAI(p) {
     error.code = data.error || "error";
     throw error;
   }
-  return data.resultado;
+  return data; // { resultado, uso, costo }: uso y costo alimentan el panel de métricas
 }
+
+// ---------- Panel de métricas de la prueba de concepto (0 llamadas extra) ----------
+// Se guarda en ESTE navegador (localStorage), no en el servidor.
+let met = { busquedas: { "IA": 0, "IA guardada": 0, "plan B": 0 }, ultima: null };
+try { met = { ...met, ...JSON.parse(localStorage.getItem("gm_metricas") || "{}") }; } catch (e) {}
+const saveMet = () => { try { localStorage.setItem("gm_metricas", JSON.stringify(met)); } catch (e) {} };
+const num = (n) => n.toLocaleString("es-CL");
+const usd = (n) => "US$" + n.toLocaleString("es-CL", { maximumFractionDigits: 6 });
+
+function drawMetricas() {
+  const total = Object.values(met.busquedas).reduce((a, b) => a + b, 0);
+  const votos = Object.values(fb).filter((v) => v !== 0);
+  const sirve = votos.filter((v) => v > 0).length;
+  const pct = votos.length ? Math.round((sirve / votos.length) * 100) + "%" : "—";
+  const u = met.ultima;
+  let tokens = "—", detalle = "", costo = "Aún no hay consultas.";
+  if (u && u.via === "IA" && u.uso) {
+    const salida = u.uso.salida + u.uso.pensamiento; // el "pensamiento" se cobra como salida
+    tokens = num(u.uso.entrada + salida);
+    detalle = `${num(u.uso.entrada)} entrada · ${num(salida)} salida`;
+    costo = u.costo
+      ? `${usd(u.costo.usd)} ≈ $${u.costo.clp.toLocaleString("es-CL", { maximumFractionDigits: 2 })} CLP por búsqueda · 1.000 búsquedas ≈ ${clp(Math.round(u.costo.clp * 1000))}`
+      : "Sin precio configurado para este modelo (config/precios.js).";
+  } else if (u) {
+    tokens = "0"; costo = `Última búsqueda: ${MODOS[u.via].titulo}. No se llamó a Gemini, costo $0.`;
+  }
+  $("metricas").innerHTML = `<h3>Métricas de la prueba de concepto</h3>
+    <div class="kpis">
+      <div><b>${num(total)}</b><span>búsquedas<br>(${met.busquedas["IA"]} en vivo · ${met.busquedas["IA guardada"]} guardadas · ${met.busquedas["plan B"]} plan B)</span></div>
+      <div><b>${pct}</b><span>de «Me sirve»<br>(${sirve} de ${votos.length} votos)</span></div>
+      <div><b>${tokens}</b><span>tokens última consulta<br>${detalle}</span></div>
+    </div>
+    <p class="hint">Costo estimado (precio pagado de Gemini): ${esc(costo)} Con la cuota gratuita de AI Studio, hoy el costo real es $0.</p>`;
+}
+drawMetricas();
 
 // ---------- Programación tradicional: filtro por presupuesto y mejor combinación (fuerza bruta) ----------
 function combinar(recs, ppto) {
@@ -153,13 +233,15 @@ function combinar(recs, ppto) {
 // ---------- Flujo principal: input → IA → filtro → output ----------
 $("f").onsubmit = async (e) => {
   e.preventDefault(); $("err").textContent = ""; const go = $("go"); go.disabled = true; go.textContent = "Pensando…";
-  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img };
+  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img, quiz };
   let r, via = "IA", motivo = iaOn ? "" : motivoSinIA; // motivo = por qué NO se usó la IA en vivo
+  let datosIA = null; // tokens y costo de la consulta en vivo (si la hubo)
   try {
     setStep(0); await wait(350); setStep(1);
     if (iaOn) {
       try {
-        r = await askAI(p);
+        datosIA = await askAI(p);
+        r = datosIA.resultado;
         $("mode").textContent = `IA en vivo disponible: las recomendaciones las genera Gemini (${modelo}).`;
       }
       catch (er) {
@@ -180,14 +262,34 @@ $("f").onsubmit = async (e) => {
     const combo = combinar(dentro, p.ppto);
     setStep(4); await wait(300);
     render(p, r, dentro, fuera, combo, via, motivo); setStep(5);
+    // Quiz + IA: los intereses que dedujo Gemini pasan a ser los gustos del formulario (se pueden editar)
+    if (p.quiz && via !== "plan B" && r.interpretacion?.intereses?.length && !tags.length) {
+      tags = r.interpretacion.intereses.slice(0, 6); drawChips();
+    }
+    // Métricas: contamos la búsqueda según el modo y guardamos tokens/costo de la última
+    met.busquedas[via]++;
+    met.ultima = { via, uso: datosIA && datosIA.uso, costo: datosIA && datosIA.costo };
+    saveMet(); drawMetricas();
   } catch (er) { $("err").textContent = "Algo falló: " + esc(er && er.message || er); }
   go.disabled = false; go.textContent = "Recomendar regalos";
 };
 
-function giftRow(x, extra) {
+// Texto del botón "¿Por qué este regalo?" según de dónde viene la respuesta (0 llamadas extra)
+function porQue(x, r, via) {
+  if (x.por_que) return x.por_que; // IA en vivo: explicación escrita por Gemini en la misma respuesta
+  if (via === "plan B") return x.etiquetas && x.etiquetas.length
+    ? `Sin IA no hay explicación: solo coincidió con las etiquetas «${x.etiquetas.join("», «")}».`
+    : "Sin IA no hay explicación: solo cruzó palabras.";
+  // IA guardada: no inventamos texto; mostramos lo que la IA sí dejó guardado
+  const intereses = ((r.interpretacion || {}).intereses || []).join(", ");
+  return `${x.razon || ""}${intereses ? ` (intereses que la IA detectó: ${intereses})` : ""}.`;
+}
+
+function giftRow(x, extra, r, via) {
   const c = byId[x.id]; const f = fb[c.id] || 0;
   return `<div class="gift"><div class="ico">${iconFor(c)}</div><div><h3>${esc(c.n)}${x.alternativa_wishlist ? '<span class="badge">Alternativa económica</span>' : ""}</h3>
   <p>${esc(x.razon || "")}</p><p>${esc(c.t)}${extra || ""}</p>
+  <details class="porque"><summary>¿Por qué este regalo?</summary><p>${esc(porQue(x, r, via))}</p></details>
   <div class="fb" data-id="${c.id}"><button type="button" data-v="1" class="${f > 0 ? "sel" : ""}">Me sirve</button><button type="button" data-v="-1" class="${f < 0 ? "sel" : ""}">No me sirve</button></div></div>
   <div><div class="price">${clp(c.p)}</div><div class="score">afinidad ${x.puntaje}%</div></div></div>`;
 }
@@ -198,13 +300,97 @@ function render(p, r, dentro, fuera, combo, via, motivo) {
   // Etiqueta de modo: siempre visible arriba de los resultados
   const m = MODOS[via];
   let h = `<div class="modo-badge ${m.clase}" role="status"><span class="dot"></span><b>Modo: ${m.titulo}</b><span>${esc(m.detalle())}</span>${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>`;
-  h += `<div class="read"><h3>Lo que entendió ${quien}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
-  h += dentro.length ? dentro.map((x) => giftRow(x)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
+  const titulo = p.quiz ? `Perfil de gustos que armó ${quien} con tu quiz` : `Lo que entendió ${quien}`;
+  h += `<div class="read"><h3>${titulo}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
+  h += dentro.length ? dentro.map((x) => giftRow(x, "", r, via)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
   if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
-  if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto")).join("")}</details>`;
+  if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto", r, via)).join("")}</details>`;
   if (r.tarjeta) h += `<div class="card"><h3>Tarjeta generada</h3>${esc(r.tarjeta)}</div>`;
+  h += comparador(p, r, via);
   h += `<details><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
   $("out").innerHTML = h;
+}
+
+// ---------- Pregunta anónima (1 llamada a Gemini por clic) ----------
+// Plan B sin IA: 3 preguntas fijas que sirven para cualquier persona
+const PREGUNTAS_FIJAS = [
+  "¿Qué es lo último que te compraste porque sí y te encantó?",
+  "Si tuvieras un día libre sin nada que hacer, ¿cómo lo pasarías?",
+  "¿Qué serie, juego o hobby te tiene enganchado últimamente?",
+];
+
+$("anonBtn").onclick = async () => {
+  const btn = $("anonBtn"); btn.disabled = true; btn.textContent = "Pensando…"; // desactivado = no hay doble clic ni reintentos
+  const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), ppto: +$("ppto").value };
+  let preguntas = PREGUNTAS_FIJAS, via = "plan B", motivo = iaOn ? "" : motivoSinIA;
+  if (iaOn) {
+    try {
+      const resp = await fetch("/api/pregunta-anonima", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p), signal: AbortSignal.timeout(25000),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) { const er = new Error(data.mensaje); er.code = data.error; throw er; }
+      preguntas = data.preguntas; via = "IA";
+      met.ultima = { via, uso: data.uso, costo: data.costo }; saveMet(); drawMetricas(); // cuenta en tokens/costo
+    } catch (er) { motivo = motivoDe(er); }
+  }
+  const m = MODOS[via];
+  $("anonOut").innerHTML = `<div class="modo-badge ${m.clase}"><span class="dot"></span><b>${m.titulo}</b>
+    <span>${via === "IA" ? "Gemini redactó estas preguntas para este perfil." : "Preguntas genéricas fijas (sin IA)."}</span>
+    ${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>
+    <ol>${preguntas.map((q) => `<li>${esc(q)} <button type="button" data-copiar="${esc(q)}">Copiar</button></li>`).join("")}</ol>`;
+  btn.disabled = false; btn.textContent = "Generar otras preguntas";
+};
+$("anonOut").onclick = async (e) => {
+  const b = e.target.closest("[data-copiar]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = "¡Copiada!"; }
+  catch { b.textContent = "Selecciónala y cópiala a mano"; }
+};
+
+// ---------- Comparador "Con IA vs Sin IA" (0 llamadas extra a Gemini) ----------
+// Con el MISMO perfil, corre el plan B por palabras clave y lo pone al lado de la respuesta de la IA.
+// La frase de diferencia la arma este código (no la IA), comparando ambas listas.
+function comparador(p, r, via) {
+  if (via === "plan B") {
+    return `<section class="comparador"><h3>Con IA vs Sin IA</h3><p class="hint">Este resultado ya es el plan B, así que no hay nada que comparar. Elige un perfil de demostración (o conecta la IA) para ver la diferencia.</p></section>`;
+  }
+  const dentro = (recs) => recs.filter((x) => byId[x.id] && byId[x.id].p <= p.ppto).sort((a, b) => b.puntaje - a.puntaje).slice(0, 5);
+  const conIA = dentro(r.recomendaciones || []);
+  const sinIA = dentro(offline(p).recomendaciones);
+
+  const idsIA = new Set(conIA.map((x) => x.id)), idsB = new Set(sinIA.map((x) => x.id));
+  const soloIA = conIA.filter((x) => !idsB.has(x.id));   // regalos que solo encontró la IA
+  const soloB = sinIA.filter((x) => !idsIA.has(x.id));    // regalos que solo sugirió el plan B
+
+  // Intereses que la IA dedujo y que NO estaban escritos en el formulario
+  // (comparamos el inicio de cada palabra para que "dibuja" y "dibujo" cuenten como lo mismo)
+  const palabrasDe = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const escritas = palabrasDe([...p.tags, p.desc, p.wish, ...(p.quiz || []).map((x) => x.respuesta)].join(" "));
+  const inferidos = ((r.interpretacion || {}).intereses || []).filter((i) =>
+    !palabrasDe(i).some((w) => escritas.some((e) => e.startsWith(w.slice(0, 5)))));
+
+  // Armamos la frase pedazo a pedazo
+  let frase = "La IA entendió el contexto";
+  frase += inferidos.length ? ` (dedujo cosas que no escribiste: ${inferidos.slice(0, 3).join(", ")})` : "";
+  frase += soloIA.length
+    ? ` y encontró ${soloIA.length === 1 ? "un regalo" : soloIA.length + " regalos"} que el plan B no vio: «${byId[soloIA[0].id].n}» (${primeraMin(soloIA[0].razon || "calza con el perfil")}).`
+    : `; esta vez ambos coinciden en los regalos, pero la IA los ordena por afinidad y explica cada uno.`;
+  const palabras = [...new Set(sinIA.flatMap((x) => x.etiquetas || []))];
+  frase += soloB.length
+    ? ` El plan B sugirió «${byId[soloB[0].id].n}» solo porque tiene la palabra «${(soloB[0].etiquetas || [])[0]}».`
+    : palabras.length ? ` El plan B solo cruzó palabras exactas: ${palabras.join(", ")}.` : " El plan B no encontró ninguna palabra que coincida.";
+
+  const lista = (recs, conRazon) => recs.length
+    ? `<ol>${recs.map((x) => `<li><b>${esc(byId[x.id].n)}</b> <span class="hint">${clp(byId[x.id].p)}</span>${conRazon ? `<br><span class="hint">${esc(x.razon || "")}</span>` : ""}</li>`).join("")}</ol>`
+    : `<p class="hint">Sin resultados dentro del presupuesto.</p>`;
+
+  return `<section class="comparador"><h3>Con IA vs Sin IA (mismo perfil)</h3>
+    <div class="cols">
+      <div class="col ia"><h4>Con IA (${via === "IA" ? "Gemini en vivo" : "respuesta guardada"})</h4>${lista(conIA, true)}</div>
+      <div class="col sin"><h4>Sin IA (palabras clave)</h4>${lista(sinIA, true)}</div>
+    </div>
+    <p class="diferencia"><b>La diferencia:</b> ${esc(frase)}</p></section>`;
 }
 
 // Feedback "Me sirve / No me sirve": se guarda en el navegador y viaja a la IA en la próxima búsqueda
@@ -213,4 +399,5 @@ $("out").onclick = (e) => {
   const id = b.parentElement.dataset.id, v = +b.dataset.v;
   fb[id] = fb[id] === v ? 0 : v; saveFb();
   [...b.parentElement.children].forEach((x) => x.classList.toggle("sel", +x.dataset.v === fb[id]));
+  drawMetricas(); // actualiza el % de «Me sirve»
 };
