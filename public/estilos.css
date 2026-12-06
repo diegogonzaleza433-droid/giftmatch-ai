@@ -195,7 +195,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 
 /* "Qué entendió la IA": 1 a 3 columnas según los datos que haya */
 .entendio { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-@media (min-width: 768px) { .entendio { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .entendio { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; } }
 .entendio > div { display: flex; flex-direction: column; gap: 6px; }
 .rotulo { font-size: 12px; font-weight: 500; color: var(--apagado); }
 .entendio p { font-size: 14px; }

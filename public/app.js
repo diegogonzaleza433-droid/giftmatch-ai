@@ -27,6 +27,9 @@ const iconFor = (c) => {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="#8c1c3f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 };
 
+// Ícono de pulgar para "Me sirve" (girado 180° sirve para "No me sirve")
+const PULGAR = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4V10Zm0 0 4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 20H7"/></svg>`;
+
 // ---------- Estado del formulario y feedback ----------
 let tags = ["Pokémon", "Snoopy", "Fórmula 1"], img = null, fb = {};
 try { fb = JSON.parse(localStorage.getItem("gm_fb") || "{}"); } catch (e) {}
@@ -121,6 +124,7 @@ const motivoDe = (er) => MOTIVOS[er.code] || MOTIVOS[er.name] || er.message || "
 
 // ---------- ¿Hay IA en vivo? Le preguntamos al servidor ----------
 let iaOn = false, modelo = "Gemini", motivoSinIA = "";
+let cargaInicial = false; // la búsqueda automática al abrir la página no debe mover la pantalla
 $("mode").textContent = "Conectando con la IA…";
 fetch("/api/estado")
   .then((r) => r.json())
@@ -130,7 +134,7 @@ fetch("/api/estado")
     $("mode").textContent = iaOn
       ? `IA en vivo disponible: las recomendaciones las genera Gemini (${modelo}).`
       : `Sin IA en vivo (${motivoSinIA}): los 6 perfiles de ejemplo usan respuestas de IA guardadas y un perfil nuevo usa el plan B.`;
-    if (!iaOn) $("f").requestSubmit(); // igual que el prototipo: sin IA, muestra el ejemplo al tiro
+    if (!iaOn) { cargaInicial = true; $("f").requestSubmit(); } // igual que el prototipo: sin IA, muestra el ejemplo al tiro
   });
 
 // ---------- Plan B sin IA: coincidencia simple de palabras clave (programación tradicional) ----------
@@ -233,6 +237,8 @@ function combinar(recs, ppto) {
 // ---------- Flujo principal: input → IA → filtro → output ----------
 $("f").onsubmit = async (e) => {
   e.preventDefault(); $("err").textContent = ""; const go = $("go"); go.disabled = true; go.textContent = "Pensando…";
+  // Diseño apilado: los resultados están bajo el formulario, así que bajamos a verlos
+  if (cargaInicial) cargaInicial = false; else $("resultados").scrollIntoView({ behavior: "smooth", block: "start" });
   const p = { nombre: $("nombre").value.trim(), tags: [...tags], desc: $("desc").value.trim(), wish: $("wish").value.trim(), ppto: +$("ppto").value, img, quiz };
   let r, via = "IA", motivo = iaOn ? "" : motivoSinIA; // motivo = por qué NO se usó la IA en vivo
   let datosIA = null; // tokens y costo de la consulta en vivo (si la hubo)
@@ -285,13 +291,23 @@ function porQue(x, r, via) {
   return `${x.razon || ""}${intereses ? ` (intereses que la IA detectó: ${intereses})` : ""}.`;
 }
 
+// Tarjeta de producto (diseño Stitch). En vez de foto va el ícono de la categoría.
 function giftRow(x, extra, r, via) {
   const c = byId[x.id]; const f = fb[c.id] || 0;
-  return `<div class="gift"><div class="ico">${iconFor(c)}</div><div><h3>${esc(c.n)}${x.alternativa_wishlist ? '<span class="badge">Alternativa económica</span>' : ""}</h3>
-  <p>${esc(x.razon || "")}</p><p>${esc(c.t)}${extra || ""}</p>
-  <details class="porque"><summary>¿Por qué este regalo?</summary><p>${esc(porQue(x, r, via))}</p></details>
-  <div class="fb" data-id="${c.id}"><button type="button" data-v="1" class="${f > 0 ? "sel" : ""}">Me sirve</button><button type="button" data-v="-1" class="${f < 0 ? "sel" : ""}">No me sirve</button></div></div>
-  <div><div class="price">${clp(c.p)}</div><div class="score">afinidad ${x.puntaje}%</div></div></div>`;
+  return `<article class="tarjeta gift">
+  <div>
+    <div class="gift-visual">${iconFor(c)}<span class="pildora num"><span class="punto"></span>afinidad ${x.puntaje}%</span></div>
+    <div class="gift-cuerpo">
+      <div class="gift-cab">
+        <div><span class="tienda">${esc(c.t)}${extra || ""}</span><h3>${esc(c.n)}${x.alternativa_wishlist ? '<span class="badge">Alternativa económica</span>' : ""}</h3></div>
+        <span class="price">${clp(c.p)}</span>
+      </div>
+      <p>${esc(x.razon || "")}</p>
+      <details class="porque"><summary>¿Por qué este regalo?</summary><p>${esc(porQue(x, r, via))}</p></details>
+    </div>
+  </div>
+  <footer class="gift-pie"><div class="fb" data-id="${c.id}"><button type="button" data-v="1" class="${f > 0 ? "sel" : ""}">${PULGAR}Me sirve</button><button type="button" data-v="-1" class="${f < 0 ? "sel" : ""}">${PULGAR.replace("<svg", '<svg style="transform:rotate(180deg)"')}No me sirve</button></div></footer>
+</article>`;
 }
 
 function render(p, r, dentro, fuera, combo, via, motivo) {
@@ -301,13 +317,21 @@ function render(p, r, dentro, fuera, combo, via, motivo) {
   const m = MODOS[via];
   let h = `<div class="modo-badge ${m.clase}" role="status"><span class="dot"></span><b>Modo: ${m.titulo}</b><span>${esc(m.detalle())}</span>${via !== "IA" && motivo ? `<span class="motivo">Sin IA en vivo porque ${esc(motivo)}.</span>` : ""}</div>`;
   const titulo = p.quiz ? `Perfil de gustos que armó ${quien} con tu quiz` : `Lo que entendió ${quien}`;
-  h += `<div class="read"><h3>${titulo}</h3>${esc(it.resumen || "")}${it.intereses && it.intereses.length ? `<br><b>Intereses detectados:</b> ${esc(it.intereses.join(", "))}` : ""}${it.wishlist_detectado ? `<br><b>Wishlist / foto:</b> ${esc(it.wishlist_detectado)}` : ""}</div>`;
-  h += dentro.length ? dentro.map((x) => giftRow(x, "", r, via)).join("") : `<div class="empty">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`;
-  if (combo.items.length) h += `<div class="combo"><h3>Combinación sugerida</h3><div class="tot">${clp(combo.tot)}</div><p>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</p><p>Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</p></div>`;
-  if (fuera.length) h += `<details><summary>Descartados por presupuesto (${fuera.length})</summary>${fuera.map((x) => giftRow(x, " · supera el presupuesto", r, via)).join("")}</details>`;
-  if (r.tarjeta) h += `<div class="card"><h3>Tarjeta generada</h3>${esc(r.tarjeta)}</div>`;
+  // "Qué entendió la IA": hasta 3 columnas, solo con los datos que vienen en la respuesta
+  h += `<div class="tarjeta entendio"><div><span class="rotulo">${titulo}</span><p>${esc(it.resumen || "")}</p></div>`;
+  if (it.intereses && it.intereses.length) h += `<div><span class="rotulo">Intereses detectados</span><div class="senales">${it.intereses.map((i) => `<span>${esc(i)}</span>`).join("")}</div></div>`;
+  if (it.wishlist_detectado || (it.evitar && it.evitar.length)) {
+    h += `<div>${it.wishlist_detectado ? `<span class="rotulo">Wishlist / foto</span><p>${esc(it.wishlist_detectado)}</p>` : ""}${it.evitar && it.evitar.length ? `<span class="rotulo">Evitar</span><p>${esc(it.evitar.join(", "))}</p>` : ""}</div>`;
+  }
+  h += `</div>`;
+  // Combinación sugerida: bloque destacado, antes de las opciones individuales (como en Stitch)
+  if (combo.items.length) h += `<section class="tarjeta combo" aria-label="Combinación sugerida"><div class="combo-texto"><span class="sobretitulo"><span class="punto"></span>Combinación sugerida</span><h3>${esc(combo.items.map((x) => byId[x.id].n).join(" + "))}</h3></div>
+    <div class="combo-total"><span class="tot num">${clp(combo.tot)} CLP</span><span class="ok num">Dentro del presupuesto de ${clp(p.ppto)} · quedan ${clp(p.ppto - combo.tot)}</span></div></section>`;
+  h += `<section><h3 class="titulo-seccion">Opciones individuales del catálogo</h3>${dentro.length ? `<div class="grid-regalos">${dentro.map((x) => giftRow(x, "", r, via)).join("")}</div>` : `<div class="vacio" style="margin-top:16px">No hay productos dentro de ${clp(p.ppto)} que calcen. Prueba subir el presupuesto.</div>`}</section>`;
+  if (fuera.length) h += `<details class="desplegable"><summary>Descartados por presupuesto (${fuera.length})</summary><div class="grid-regalos">${fuera.map((x) => giftRow(x, " · supera el presupuesto", r, via)).join("")}</div></details>`;
+  if (r.tarjeta) h += `<section><h3 class="titulo-seccion">Tarjeta generada</h3><div class="tarjeta tarjeta-regalo"><div class="franja"></div><div class="dentro"><div class="cab"><span>Amigo secreto</span><span class="punto"></span></div><p>${esc(r.tarjeta)}</p></div></div></section>`;
   h += comparador(p, r, via);
-  h += `<details><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
+  h += `<details class="desplegable"><summary>Ver respuesta técnica de ${quien} (JSON)</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`;
   $("out").innerHTML = h;
 }
 
