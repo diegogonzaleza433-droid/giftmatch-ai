@@ -70,13 +70,13 @@ $("wish").oninput = verLinkQuiz; verLinkQuiz();
 
 const drawQuizInfo = () => {
   $("quizInfo").hidden = !quiz;
-  if (quiz) $("quizInfo").innerHTML = `<span>Usando tus ${quiz.length} respuestas del quiz</span><button type="button" class="btn" id="quitarQuiz">Quitar</button>`;
+  if (quiz) $("quizInfo").innerHTML = `<span>Usando tus ${quiz.length} respuestas del quiz</span><button type="button" class="btn chico" id="quitarQuiz">Quitar</button>`;
 };
 $("quizInfo").onclick = (e) => { if (e.target.id === "quitarQuiz") { quiz = null; drawQuizInfo(); } };
 
 function drawQuiz() {
   const q = PREGUNTAS[qPaso];
-  $("quiz").innerHTML = `<div class="q-top"><b>Pregunta ${qPaso + 1} de ${PREGUNTAS.length}</b><button type="button" class="btn" data-cerrar>Cerrar</button></div>
+  $("quiz").innerHTML = `<div class="q-top"><b>Pregunta ${qPaso + 1} de ${PREGUNTAS.length}</b><button type="button" class="btn chico" data-cerrar>Cerrar</button></div>
     <div class="barra"><span style="width:${(qPaso / PREGUNTAS.length) * 100}%"></span></div>
     <h3>${esc(q.q)}</h3>
     <div class="q-ops">${q.ops.map((o, i) => `<button type="button" data-op="${i}">${esc(o.t)}</button>`).join("")}</div>`;
@@ -200,6 +200,7 @@ function drawMetricas() {
   const pct = votos.length ? Math.round((sirve / votos.length) * 100) + "%" : "—";
   const u = met.ultima;
   let tokens = "—", detalle = "", costo = "Aún no hay consultas.";
+  let costoCorto = "—"; // número grande de la 4ª tarjeta (el detalle sigue en "costo")
   if (u && u.via === "IA" && u.uso) {
     const salida = u.uso.salida + u.uso.pensamiento; // el "pensamiento" se cobra como salida
     tokens = num(u.uso.entrada + salida);
@@ -207,16 +208,18 @@ function drawMetricas() {
     costo = u.costo
       ? `${usd(u.costo.usd)} ≈ $${u.costo.clp.toLocaleString("es-CL", { maximumFractionDigits: 2 })} CLP por búsqueda · 1.000 búsquedas ≈ ${clp(Math.round(u.costo.clp * 1000))}`
       : "Sin precio configurado para este modelo (config/precios.js).";
+    if (u.costo) costoCorto = "$" + u.costo.clp.toLocaleString("es-CL", { maximumFractionDigits: 2 });
   } else if (u) {
-    tokens = "0"; costo = `Última búsqueda: ${MODOS[u.via].titulo}. No se llamó a Gemini, costo $0.`;
+    tokens = "0"; costoCorto = "$0"; costo = `Última búsqueda: ${MODOS[u.via].titulo}. No se llamó a Gemini, costo $0.`;
   }
-  $("metricas").innerHTML = `<h3>Métricas de la prueba de concepto</h3>
+  $("metricas").innerHTML = `<h3 class="titulo-seccion">Métricas de la prueba de concepto</h3>
     <div class="kpis">
-      <div><b>${num(total)}</b><span>búsquedas<br>(${met.busquedas["IA"]} en vivo · ${met.busquedas["IA guardada"]} guardadas · ${met.busquedas["plan B"]} plan B)</span></div>
-      <div><b>${pct}</b><span>de «Me sirve»<br>(${sirve} de ${votos.length} votos)</span></div>
-      <div><b>${tokens}</b><span>tokens última consulta<br>${detalle}</span></div>
+      <article class="tarjeta kpi"><span>Búsquedas</span><b>${num(total)}</b><span>${met.busquedas["IA"]} en vivo · ${met.busquedas["IA guardada"]} guardadas · ${met.busquedas["plan B"]} plan B</span></article>
+      <article class="tarjeta kpi"><span>% «Me sirve»</span><b class="destacado">${pct}</b><span>${sirve} de ${votos.length} votos</span></article>
+      <article class="tarjeta kpi"><span>Tokens última consulta</span><b class="mono">${tokens}</b><span>${detalle || "entrada + salida"}</span></article>
+      <article class="tarjeta kpi"><span>Costo última consulta</span><b class="mono">${costoCorto}</b><span>CLP, con precio pagado de Gemini</span></article>
     </div>
-    <p class="hint">Costo estimado (precio pagado de Gemini): ${esc(costo)} Con la cuota gratuita de AI Studio, hoy el costo real es $0.</p>`;
+    <p class="ayuda">Costo estimado (precio pagado de Gemini): ${esc(costo)} Con la cuota gratuita de AI Studio, hoy el costo real es $0.</p>`;
 }
 drawMetricas();
 
@@ -377,7 +380,7 @@ $("anonOut").onclick = async (e) => {
 // La frase de diferencia la arma este código (no la IA), comparando ambas listas.
 function comparador(p, r, via) {
   if (via === "plan B") {
-    return `<section class="comparador"><h3>Con IA vs Sin IA</h3><p class="hint">Este resultado ya es el plan B, así que no hay nada que comparar. Elige un perfil de demostración (o conecta la IA) para ver la diferencia.</p></section>`;
+    return `<section class="comparador" id="comparador"><h3 class="titulo-seccion">Con IA vs Sin IA</h3><p class="tarjeta diferencia">Este resultado ya es el plan B, así que no hay nada que comparar. Elige un perfil de demostración (o conecta la IA) para ver la diferencia.</p></section>`;
   }
   const dentro = (recs) => recs.filter((x) => byId[x.id] && byId[x.id].p <= p.ppto).sort((a, b) => b.puntaje - a.puntaje).slice(0, 5);
   const conIA = dentro(r.recomendaciones || []);
@@ -405,16 +408,22 @@ function comparador(p, r, via) {
     ? ` El plan B sugirió «${byId[soloB[0].id].n}» solo porque tiene la palabra «${(soloB[0].etiquetas || [])[0]}».`
     : palabras.length ? ` El plan B solo cruzó palabras exactas: ${palabras.join(", ")}.` : " El plan B no encontró ninguna palabra que coincida.";
 
-  const lista = (recs, conRazon) => recs.length
-    ? `<ol>${recs.map((x) => `<li><b>${esc(byId[x.id].n)}</b> <span class="hint">${clp(byId[x.id].p)}</span>${conRazon ? `<br><span class="hint">${esc(x.razon || "")}</span>` : ""}</li>`).join("")}</ol>`
-    : `<p class="hint">Sin resultados dentro del presupuesto.</p>`;
+  // Cada regalo como fila: nombre y razón a la izquierda; precio (y afinidad, solo con IA) a la derecha
+  const lista = (recs, conAfinidad) => recs.length
+    ? `<ol class="items">${recs.map((x) => `<li><span class="nom"><b>${esc(byId[x.id].n)}</b><span>${esc(x.razon || "")}</span></span><span class="val">${clp(byId[x.id].p)}${conAfinidad ? `<span>${x.puntaje}% afinidad</span>` : ""}</span></li>`).join("")}</ol>`
+    : `<p class="ayuda">Sin resultados dentro del presupuesto.</p>`;
 
-  return `<section class="comparador"><h3>Con IA vs Sin IA (mismo perfil)</h3>
+  return `<section class="comparador" id="comparador"><div><h3 class="titulo-seccion">Con IA vs Sin IA (mismo perfil)</h3>
+    <p class="ayuda">El mismo perfil y presupuesto, buscado con IA y con palabras clave.</p></div>
     <div class="cols">
-      <div class="col ia"><h4>Con IA (${via === "IA" ? "Gemini en vivo" : "respuesta guardada"})</h4>${lista(conIA, true)}</div>
-      <div class="col sin"><h4>Sin IA (palabras clave)</h4>${lista(sinIA, true)}</div>
+      <article class="tarjeta col ia"><div class="franja berry"></div><div class="col-dentro">
+        <div class="col-cab"><div><h4>Con IA</h4><span class="ayuda">Entiende el contexto y ordena por afinidad</span></div><span class="pildora berry"><span class="punto"></span>${via === "IA" ? "Gemini en vivo" : "Respuesta guardada"}</span></div>
+        ${lista(conIA, true)}</div></article>
+      <article class="tarjeta col sin"><div class="franja gris"></div><div class="col-dentro">
+        <div class="col-cab"><div><h4>Sin IA</h4><span class="ayuda">Solo cruza palabras exactas del catálogo</span></div><span class="pildora gris">Palabras clave</span></div>
+        ${lista(sinIA, false)}</div></article>
     </div>
-    <p class="diferencia"><b>La diferencia:</b> ${esc(frase)}</p></section>`;
+    <p class="tarjeta diferencia"><b>La diferencia:</b> ${esc(frase)}</p></section>`;
 }
 
 // Feedback "Me sirve / No me sirve": se guarda en el navegador y viaja a la IA en la próxima búsqueda
