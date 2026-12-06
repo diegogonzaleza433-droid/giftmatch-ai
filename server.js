@@ -107,17 +107,24 @@ function clasificarError(error) {
   return { status: 502, codigo: "error_gemini", mensaje: "Gemini no respondió correctamente." };
 }
 
-const PUERTO = process.env.PORT || 3000; // Cloud Run y Vercel definen PORT solos
-app.listen(PUERTO, (error) => {
-  // Express 5 avisa aquí si no pudo abrir el puerto (por ejemplo, porque otra copia ya lo está usando)
-  if (error) {
-    console.error(error.code === "EADDRINUSE"
-      ? `El puerto ${PUERTO} ya está ocupado: cierra la otra terminal donde corre la app (Ctrl + C) o cambia PORT en .env.`
-      : `No se pudo iniciar el servidor: ${error.message}`);
-    process.exit(1);
-  }
-  console.log(`Giftie corriendo en http://localhost:${PUERTO}`);
-  console.log(hayKey()
-    ? `IA en vivo con ${modeloActual()}`
-    : "Sin GEMINI_API_KEY: la app funcionará con IA guardada y plan B");
-});
+// En Vercel no se abre un puerto: Vercel importa este archivo y usa la app exportada
+// como función. Vercel define la variable VERCEL=1, así sabemos dónde estamos.
+// En local (npm run dev / npm start) VERCEL no existe y el servidor escucha como siempre.
+export default app;
+
+if (!process.env.VERCEL) {
+  const PUERTO = process.env.PORT || 3000;
+  app.listen(PUERTO, (error) => {
+    // Express 5 avisa aquí si no pudo abrir el puerto (por ejemplo, porque otra copia ya lo está usando)
+    if (error) {
+      console.error(error.code === "EADDRINUSE"
+        ? `El puerto ${PUERTO} ya está ocupado: cierra la otra terminal donde corre la app (Ctrl + C) o cambia PORT en .env.`
+        : `No se pudo iniciar el servidor: ${error.message}`);
+      process.exit(1);
+    }
+    console.log(`Giftie corriendo en http://localhost:${PUERTO}`);
+    console.log(hayKey()
+      ? `IA en vivo con ${modeloActual()}`
+      : "Sin GEMINI_API_KEY: la app funcionará con IA guardada y plan B");
+  });
+}
