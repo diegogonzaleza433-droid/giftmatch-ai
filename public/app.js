@@ -150,7 +150,9 @@ function offline(p) {
 }
 
 // Convierte la foto a base64 para mandarla en el JSON
-const MAX_FOTO = 4 * 1024 * 1024; // 4 MB
+// 3 MB: en base64 crece ~33 % (≈4 MB) y Vercel acepta como máximo 4,5 MB por solicitud.
+// Si la foto pesa más, no se envía y la IA recomienda solo con el texto.
+const MAX_FOTO = 3 * 1024 * 1024;
 const aBase64 = (archivo) => new Promise((ok, mal) => {
   const lector = new FileReader();
   lector.onload = () => ok(String(lector.result).split(",")[1]); // quitamos el "data:image/...;base64,"
